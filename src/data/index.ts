@@ -1,0 +1,10 @@
+export { CPUS } from './cpus';
+export { GPUS } from './gpus';
+export { MOTHERBOARDS } from './motherboards';
+export { RAM_KITS } from './ram';
+export { COOLERS } from './coolers';
+export { STORAGES } from './storage';
+export { PSUS } from './psus';
+export { CASES } from './cases';
+export { BUILD_PRESETS } from './presets';
+export { GAMES } from './games';
