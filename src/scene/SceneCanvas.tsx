@@ -357,16 +357,24 @@ export const SceneCanvas: React.FC<SceneCanvasProps> = ({
             />
             <Lightformer
               form="rect"
-              intensity={1.35}
+              intensity={1.6}
               position={[0, 3, -8]}
               rotation={[0, 0, 0]}
-              scale={[10, 5, 1]}
+              scale={[10, 5.5, 1]}
               color={tonePalette.back}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.85}
+              position={[-8, 3.2, -5.5]}
+              rotation={[0, Math.PI / 3, 0]}
+              scale={[6.5, 7.5, 1]}
+              color={tonePalette.rim}
             />
           </Environment>
 
-          {/* Calibrated 3-point studio lighting */}
-          <ambientLight intensity={0.28} color="#f1f5f9" />
+          {/* Calibrated 360-degree studio lighting (illuminates front, interior, rear I/O & back cover!) */}
+          <ambientLight intensity={0.32} color="#f1f5f9" />
           <directionalLight
             position={[5.5, 7.5, 6.5]}
             intensity={1.6}
@@ -375,7 +383,8 @@ export const SceneCanvas: React.FC<SceneCanvasProps> = ({
             shadow-mapSize={shadowMapSize}
             shadow-bias={-0.0003}
           />
-          <directionalLight position={[-6, 3.5, 4]} intensity={0.72} color={tonePalette.rim} />
+          <directionalLight position={[-6, 3.5, 4]} intensity={0.76} color={tonePalette.rim} />
+          <directionalLight position={[-5.8, 4.2, -6.5]} intensity={1.05} color={tonePalette.back} />
           <directionalLight position={[0, -3, 5]} intensity={0.28} color="#cbd5e1" />
 
           {/* Main 3D PC Assembly or Single Component Inspector */}

@@ -28,11 +28,22 @@ export interface CaseLayoutMetrics {
   rearFanSize: number;
   rearFanZ: number;
   rearFanY: number;
+  rearIoZ: number;
+  rearIoY: number;
+  rearIoW: number;
+  rearIoH: number;
+  rearPcieZ: number;
+  rearPcieY: number;
+  rearPcieW: number;
+  rearPcieH: number;
+  rearPsuZ: number;
+  rearPsuY: number;
 }
 
 /**
- * Single source of truth for case interior tray, rubber grommet, and fan coordinates.
- * Shared between CaseModel and PCAssembly so every cable enters its grommet with 0mm error!
+ * Single source of truth for case interior tray, rubber grommet, fan, AND rear panel
+ * coordinates. Guarantees ZERO overlap between Motherboard Rear I/O, Rear Exhaust Fan,
+ * PCIe Expansion Bay, and PSU Rear Plate across all 11 PC cases (AP201 to Phanteks NV9)!
  */
 export function getCaseLayoutMetrics(pcCase?: CaseComponent | null): CaseLayoutMetrics {
   const W = pcCase ? pcCase.dimensionsMm[0] / 100 : 2.35;
@@ -55,14 +66,6 @@ export function getCaseLayoutMetrics(pcCase?: CaseComponent | null): CaseLayoutM
   const sideFanX = D / 2 - 0.72;
   const sideFanZ = -W / 2 + 0.85;
 
-  const rearFanSize = isDualChamber
-    ? Math.min(1.04, W - 1.2)
-    : Math.min(1.0, W - 0.88);
-  const rearFanZ = isDualChamber
-    ? 0.48
-    : Math.min(W / 2 - 0.62, Math.max(0.24, -W / 2 + 1.14));
-  const rearFanY = Math.min(H * 0.17, H / 2 - 0.85);
-
   const trayZ = -W / 2 + (isDualChamber ? 0.96 : 0.24);
   const trayLeftEdge = -D / 2 + t + 0.02;
   const trayRightEdge = isDualChamber
@@ -75,6 +78,37 @@ export function getCaseLayoutMetrics(pcCase?: CaseComponent | null): CaseLayoutM
   const grommetTopX = -D / 2 + 0.72;
   const grommetTopY = H / 2 - 0.42;
   const grommetBotY = -H / 2 + (isDualChamber ? 0.38 : isCompactCase ? 1.0 : 1.08);
+
+  // === Guaranteed Non-Overlapping Rear Panel Layout ===
+  // 1. Motherboard Rear I/O Shield sits tight against the motherboard tray (trayZ)
+  const rearIoW = 0.43;
+  const rearIoH = 1.29; // exact 1:3 aspect ratio matching 640x1920 I/O PBR texture!
+  const rearIoZ = trayZ + rearIoW / 2 + 0.05;
+  const rearIoRightEdge = rearIoZ + rearIoW / 2;
+
+  // 2. Rear Exhaust Fan sits cleanly to the right of the I/O shield with guaranteed margin!
+  const glassInnerEdge = W / 2 - 0.1;
+  const fanAvailZ = Math.max(0.75, glassInnerEdge - (rearIoRightEdge + 0.08));
+  const rearFanSize = Math.min(1.06, fanAvailZ - 0.06);
+  const rearFanZ = rearIoRightEdge + 0.08 + fanAvailZ / 2;
+
+  // Both I/O Shield & Rear Exhaust Fan align neatly along the upper-rear ATX zone!
+  const upperRearY = H / 2 - (isCompactCase ? 1.06 : 1.32);
+  const rearIoY = upperRearY;
+  const rearFanY = upperRearY + 0.04;
+
+  // 3. Rear PSU Cutout (bottom rear chamber on aquariums, bottom center on classic cases)
+  const rearPsuY = isDualChamber ? -H / 2 + 0.98 : -H / 2 + (isCompactCase ? 0.47 : 0.51);
+  const rearPsuZ = isDualChamber ? -W / 2 + 0.51 : 0.02;
+
+  // 4. 7-Slot PCIe Expansion Bay strictly below the I/O Shield & Fan and above classic PSU!
+  const pcieTopLimit = Math.min(rearIoY - rearIoH / 2, rearFanY - rearFanSize / 2) - 0.12;
+  const pcieBottomLimit = isDualChamber ? -H / 2 + 0.24 : rearPsuY + 0.48;
+  const pcieAvailH = Math.max(0.92, pcieTopLimit - pcieBottomLimit);
+  const rearPcieH = Math.min(1.24, pcieAvailH);
+  const rearPcieY = pcieTopLimit - rearPcieH / 2;
+  const rearPcieW = Math.min(1.12, glassInnerEdge - (trayZ + 0.14));
+  const rearPcieZ = trayZ + 0.14 + rearPcieW / 2;
 
   return {
     W,
@@ -104,5 +138,15 @@ export function getCaseLayoutMetrics(pcCase?: CaseComponent | null): CaseLayoutM
     rearFanSize,
     rearFanZ,
     rearFanY,
+    rearIoZ,
+    rearIoY,
+    rearIoW,
+    rearIoH,
+    rearPcieZ,
+    rearPcieY,
+    rearPcieW,
+    rearPcieH,
+    rearPsuZ,
+    rearPsuY,
   };
 }

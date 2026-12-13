@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MotherboardComponent, RgbMode } from '../../types/hardware';
 import { GraphicsQuality } from '../../types/settings';
-import { getBrushedMetalPBR, getMotherboardPcbPBR } from '../textures';
+import { getBrushedMetalPBR, getMotherboardPcbPBR, getRearIoShieldPBR } from '../textures';
 import { getRoundedBoxGeometry } from './geometryUtils';
 import { updateRgbMaterial } from './rgbUtils';
 
@@ -43,6 +43,7 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
     () => getBrushedMetalPBR(motherboard.heatsinkColor, true),
     [motherboard.heatsinkColor]
   );
+  const rearIoPbr = useMemo(() => getRearIoShieldPBR(), []);
 
   const rgbMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const smdInstRef = useRef<THREE.InstancedMesh>(null);
@@ -154,27 +155,26 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
             clearcoat={0.12}
           />
         </mesh>
-        {[
-          { y: 0.38, accent: '#2563eb' },
-          { y: 0.16, accent: '#dc2626' },
-          { y: -0.06, accent: '#1d4ed8' },
-          { y: -0.28, accent: '#d4af37' },
-        ].map((port, idx) => (
-          <group key={idx} position={[-0.16, port.y, -0.02]}>
-            <mesh>
-              <boxGeometry args={[0.04, 0.14, 0.18]} />
-              <meshStandardMaterial color="#c4cad4" metalness={0.95} roughness={0.2} />
-            </mesh>
-            <mesh position={[-0.022, 0, 0]}>
-              <boxGeometry args={[0.01, 0.08, 0.12]} />
-              <meshStandardMaterial color={port.accent} metalness={0.45} roughness={0.42} />
-            </mesh>
-          </group>
-        ))}
-        {/* Dual Gold Wi-Fi SMA Antenna Posts */}
-        {[-0.44, -0.52].map((wy, idx) => (
-          <mesh key={`wifi-${idx}`} position={[-0.18, wy, -0.02]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.024, 0.024, 0.07, 16]} />
+        {/* 2K PBR Integrated Rear I/O Port Shield Faceplate + Real 3D Gold SMA Jacks */}
+        <mesh
+          position={[-0.168, 0, 0]}
+          rotation={[0, -Math.PI / 2, 0]}
+        >
+          <planeGeometry args={[0.28, Math.min(1.12, h * (isItx ? 0.52 : 0.42))]} />
+          <meshPhysicalMaterial
+            map={rearIoPbr.map}
+            normalMap={rearIoPbr.normalMap}
+            normalScale={new THREE.Vector2(0.7, 0.7)}
+            roughnessMap={rearIoPbr.roughnessMap}
+            metalness={0.82}
+            roughness={0.4}
+            clearcoat={0.18}
+          />
+        </mesh>
+        {/* Dual Gold Wi-Fi 7 SMA Antenna Posts */}
+        {[-0.14, -0.21].map((wy, idx) => (
+          <mesh key={`wifi-${idx}`} position={[-0.19, wy, 0.055]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.06, 16]} />
             <meshStandardMaterial color="#e0b548" metalness={0.96} roughness={0.18} />
           </mesh>
         ))}

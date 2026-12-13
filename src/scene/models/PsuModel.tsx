@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { PsuComponent } from '../../types/hardware';
 import {
   getBraidedCablePBR,
-  getHoneycombMeshPBR,
   getPowderCoatPBR,
   getPsuBadgeTexture,
+  getRearPsuPlatePBR,
 } from '../textures';
 import { getRoundedBoxGeometry, getSweptFanBladeGeometry } from './geometryUtils';
 
@@ -21,7 +21,7 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
   const h = 0.86;
   const w = 1.5;
 
-  const meshPbr = useMemo(() => getHoneycombMeshPBR(true), []);
+  const rearPsuPbr = useMemo(() => getRearPsuPlatePBR(), []);
   const powderPbr = useMemo(() => getPowderCoatPBR(psu.color), [psu.color]);
   const braidPbr = useMemo(() => getBraidedCablePBR('#14161a'), []);
   const badgeTex = useMemo(
@@ -163,45 +163,52 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
         />
       </mesh>
 
-      {/* Rear Exhaust Honeycomb + AC Power Inlet + Rocker Switch */}
+      {/* Rear 1.5K PBR Exhaust Honeycomb + 3D AC Power Inlet + Angled Rocker Switch */}
       <group position={[-len / 2 - 0.005, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
         <mesh>
-          <planeGeometry args={[w * 0.9, h * 0.84]} />
-          <meshStandardMaterial
-            map={meshPbr.map}
-            normalMap={meshPbr.normalMap}
+          <planeGeometry args={[w * 0.94, h * 0.9]} />
+          <meshPhysicalMaterial
+            map={rearPsuPbr.map}
+            normalMap={rearPsuPbr.normalMap}
             normalScale={new THREE.Vector2(0.95, 0.95)}
-            roughnessMap={meshPbr.roughnessMap}
-            metalness={0.7}
-            roughness={0.52}
+            roughnessMap={rearPsuPbr.roughnessMap}
+            metalness={0.82}
+            roughness={0.4}
+            clearcoat={0.14}
           />
         </mesh>
         {/* C14 3-Prong AC Power Inlet with Shiny Metallic Pins */}
-        <group position={[-0.4, -0.1, 0.015]}>
+        <group position={[-0.43, -0.02, 0.016]}>
           <mesh>
-            <boxGeometry args={[0.28, 0.22, 0.03]} />
+            <boxGeometry args={[0.25, 0.19, 0.024]} />
             <meshStandardMaterial color="#0b0c0e" roughness={0.7} />
           </mesh>
-          {[-0.06, 0.06].map((px, i) => (
-            <mesh key={i} position={[px, -0.03, 0.016]}>
-              <boxGeometry args={[0.024, 0.046, 0.018]} />
+          {[-0.055, 0.055].map((px, i) => (
+            <mesh key={i} position={[px, -0.028, 0.014]}>
+              <boxGeometry args={[0.02, 0.042, 0.018]} />
               <meshStandardMaterial color="#d4dae4" metalness={0.95} roughness={0.18} />
             </mesh>
           ))}
-          <mesh position={[0, 0.036, 0.016]}>
-            <boxGeometry args={[0.024, 0.046, 0.018]} />
+          <mesh position={[0, 0.032, 0.014]}>
+            <boxGeometry args={[0.02, 0.042, 0.018]} />
             <meshStandardMaterial color="#d4dae4" metalness={0.95} roughness={0.18} />
           </mesh>
         </group>
-        {/* Tactile I/O Rocker Switch */}
-        <mesh position={[-0.08, -0.1, 0.018]}>
-          <boxGeometry args={[0.14, 0.2, 0.035]} />
-          <meshStandardMaterial color="#181a1e" roughness={0.55} />
-        </mesh>
-        <mesh position={[-0.08, -0.055, 0.037]}>
-          <boxGeometry args={[0.062, 0.016, 0.005]} />
-          <meshStandardMaterial color="#e5e7eb" roughness={0.4} />
-        </mesh>
+        {/* Angled Tactile I/O Rocker Switch */}
+        <group position={[-0.2, -0.02, 0.016]}>
+          <mesh>
+            <boxGeometry args={[0.13, 0.19, 0.022]} />
+            <meshStandardMaterial color="#101218" roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 0, 0.014]} rotation={[0.18, 0, 0]}>
+            <boxGeometry args={[0.095, 0.145, 0.024]} />
+            <meshStandardMaterial color="#232833" roughness={0.44} metalness={0.25} />
+          </mesh>
+          <mesh position={[0, 0.036, 0.028]}>
+            <boxGeometry args={[0.046, 0.012, 0.004]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.35} />
+          </mesh>
+        </group>
       </group>
 
       {/* Modular Connector Bank */}

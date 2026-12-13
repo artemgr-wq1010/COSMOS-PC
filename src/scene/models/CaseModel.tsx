@@ -7,10 +7,14 @@ import {
   getHoneycombMeshPBR,
   getHyteTouchScreenTexture,
   getPowderCoatPBR,
+  getRearFanGrilleAlphaTexture,
+  getRearIoShieldPBR,
+  getRearPcieBayPBR,
+  getRearPsuPlatePBR,
   getWoodPBR,
 } from '../textures';
 import { getCaseLayoutMetrics } from './caseLayout';
-import { getRoundedBoxGeometry } from './geometryUtils';
+import { getRearWallWithFanCutoutGeometry, getRoundedBoxGeometry } from './geometryUtils';
 import { RealisticFan } from './RealisticFan';
 
 interface CaseModelProps {
@@ -106,6 +110,16 @@ export const CaseModel: React.FC<CaseModelProps> = ({
     rearFanSize,
     rearFanZ,
     rearFanY,
+    rearIoZ,
+    rearIoY,
+    rearIoW,
+    rearIoH,
+    rearPcieZ,
+    rearPcieY,
+    rearPcieW,
+    rearPcieH,
+    rearPsuZ,
+    rearPsuY,
   } = m;
 
   // Strictly disjoint inner vertical span between Bottom Floor and Top Frame (ZERO Z-fighting!)
@@ -120,6 +134,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
     () => getPowderCoatPBR(pcCase.primaryColor),
     [pcCase.primaryColor]
   );
+  const rearIoPbr = useMemo(() => getRearIoShieldPBR(), []);
+  const rearFanGrilleAlpha = useMemo(() => getRearFanGrilleAlphaTexture(), []);
+  const rearPciePbr = useMemo(() => getRearPcieBayPBR(), []);
+  const rearPsuPbr = useMemo(() => getRearPsuPlatePBR(), []);
   const hyteScreenTex = useMemo(
     () =>
       getHyteTouchScreenTexture(
@@ -166,6 +184,20 @@ export const CaseModel: React.FC<CaseModelProps> = ({
   const rearWallWidthZ = W - t - 0.008;
   const rearWallCenterZ = t / 2 + 0.002;
 
+  // True extruded Rear Steel Wall with REAL circular fan cutout punched straight through X!
+  const rearWallCutoutGeo = useMemo(
+    () =>
+      getRearWallWithFanCutoutGeometry(
+        rearWallWidthZ,
+        innerH,
+        t,
+        rearFanZ - rearWallCenterZ,
+        rearFanY,
+        rearFanSize * 0.435
+      ),
+    [rearWallWidthZ, innerH, t, rearFanZ, rearWallCenterZ, rearFanY, rearFanSize]
+  );
+
   // Dual-chamber front-right pillar non-overlapping Z bounds
   const dcPillarWidthZ = 0.96 - t - 0.006;
   const dcPillarCenterZ = -W / 2 + t + 0.004 + dcPillarWidthZ / 2;
@@ -173,12 +205,6 @@ export const CaseModel: React.FC<CaseModelProps> = ({
   // Classic mesh front back-edge pillar non-overlapping Z bounds
   const meshBackPillarW = Math.max(0.06, 0.16 - t - 0.006);
   const meshBackPillarZ = -W / 2 + t + 0.004 + meshBackPillarW / 2;
-
-  // Rear panel hardware coordinates (in rear panel local Y/Z space)
-  const rearIoY = H / 2 - (isCompactCase ? 1.25 : 1.48);
-  const rearIoZ = isDualChamber ? -W / 2 + 1.22 : -W / 2 + 0.5;
-  const rearPsuY = isDualChamber ? -H / 2 + 0.98 : -H / 2 + (isCompactCase ? 0.47 : 0.51);
-  const rearPsuZ = isDualChamber ? -W / 2 + 0.51 : 0.02;
 
   return (
     <group scale={inspectMode ? 0.85 : 1.0}>
@@ -352,42 +378,44 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <meshStandardMaterial color="#1f232c" metalness={0.7} roughness={0.38} />
         </mesh>
 
-        {/* Perforated Back-Cover Ventilation Grilles (Dual-Chamber side-fan + PSU vents, or Classic airflow vent) */}
+        {/* Perforated Back-Cover Ventilation Grilles (High-contrast gunmetal hex mesh catching studio light!) */}
         {isDualChamber ? (
           <>
             {/* Tall vertical intake mesh vent behind the 3 side intake fans */}
             <group position={[sideFanX, 0, -t / 2 - 0.004]} rotation={[0, Math.PI, 0]}>
               <mesh>
-                <boxGeometry args={[sideFanSize + 0.14, sideFanStep * 3 + 0.16, 0.008]} />
-                <meshStandardMaterial color="#101216" metalness={0.58} roughness={0.48} />
+                <boxGeometry args={[sideFanSize + 0.16, sideFanStep * 3 + 0.18, 0.01]} />
+                <meshStandardMaterial color="#232833" metalness={0.74} roughness={0.38} />
               </mesh>
-              <mesh position={[0, 0, 0.006]}>
-                <planeGeometry args={[sideFanSize + 0.02, sideFanStep * 3 + 0.02]} />
+              <mesh position={[0, 0, 0.007]}>
+                <planeGeometry args={[sideFanSize + 0.04, sideFanStep * 3 + 0.04]} />
                 <meshStandardMaterial
+                  color="#4c5566"
                   map={meshPbr.map}
                   normalMap={meshPbr.normalMap}
-                  normalScale={new THREE.Vector2(0.95, 0.95)}
+                  normalScale={new THREE.Vector2(1.0, 1.0)}
                   roughnessMap={meshPbr.roughnessMap}
-                  metalness={0.72}
-                  roughness={0.48}
+                  metalness={0.78}
+                  roughness={0.42}
                 />
               </mesh>
             </group>
             {/* Lower rear-chamber PSU side intake mesh vent */}
             <group position={[-D / 2 + 0.95, -H / 2 + 1.05, -t / 2 - 0.004]} rotation={[0, Math.PI, 0]}>
               <mesh>
-                <boxGeometry args={[1.38, 1.32, 0.008]} />
-                <meshStandardMaterial color="#101216" metalness={0.58} roughness={0.48} />
+                <boxGeometry args={[1.4, 1.34, 0.01]} />
+                <meshStandardMaterial color="#232833" metalness={0.74} roughness={0.38} />
               </mesh>
-              <mesh position={[0, 0, 0.006]}>
-                <planeGeometry args={[1.26, 1.2]} />
+              <mesh position={[0, 0, 0.007]}>
+                <planeGeometry args={[1.28, 1.22]} />
                 <meshStandardMaterial
+                  color="#4c5566"
                   map={meshPbr.map}
                   normalMap={meshPbr.normalMap}
-                  normalScale={new THREE.Vector2(0.95, 0.95)}
+                  normalScale={new THREE.Vector2(1.0, 1.0)}
                   roughnessMap={meshPbr.roughnessMap}
-                  metalness={0.72}
-                  roughness={0.48}
+                  metalness={0.78}
+                  roughness={0.42}
                 />
               </mesh>
             </group>
@@ -396,22 +424,28 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           /* Classic case stamped airflow exhaust strip along front vertical edge of back cover */
           <group position={[D / 2 - 0.42, 0, -t / 2 - 0.004]} rotation={[0, Math.PI, 0]}>
             <mesh>
-              <boxGeometry args={[0.38, innerH - 0.56, 0.008]} />
-              <meshStandardMaterial color="#101216" metalness={0.58} roughness={0.48} />
+              <boxGeometry args={[0.4, innerH - 0.56, 0.01]} />
+              <meshStandardMaterial color="#232833" metalness={0.74} roughness={0.38} />
             </mesh>
-            <mesh position={[0, 0, 0.006]}>
-              <planeGeometry args={[0.3, innerH - 0.66]} />
+            <mesh position={[0, 0, 0.007]}>
+              <planeGeometry args={[0.31, innerH - 0.66]} />
               <meshStandardMaterial
+                color="#4c5566"
                 map={meshPbr.map}
                 normalMap={meshPbr.normalMap}
-                normalScale={new THREE.Vector2(0.9, 0.9)}
+                normalScale={new THREE.Vector2(1.0, 1.0)}
                 roughnessMap={meshPbr.roughnessMap}
-                metalness={0.72}
-                roughness={0.5}
+                metalness={0.78}
+                roughness={0.42}
               />
             </mesh>
           </group>
         )}
+        {/* Machined Rear Finger-Pull Handle Notch on Back Steel Side Cover */}
+        <mesh position={[-D / 2 + 0.14, 0, -t / 2 - 0.012]}>
+          <boxGeometry args={[0.09, 0.48, 0.02]} />
+          <meshStandardMaterial color="#2a303c" metalness={0.82} roughness={0.32} />
+        </mesh>
       </group>
 
       {/* === 4. Internal Motherboard Tray, Rubber Grommets, Cable Straps & Rear PWM/ARGB Hub === */}
@@ -466,178 +500,170 @@ export const CaseModel: React.FC<CaseModelProps> = ({
       <CableGrommet position={[-D / 2 + 1.05, grommetBotY, trayZ + 0.016]} size={[0.44, 0.14]} />
       <CableGrommet position={[-D / 2 + 1.85, grommetBotY, trayZ + 0.016]} size={[0.44, 0.14]} />
 
-      {/* === 5. Rear I/O Panel (-X, Disjoint Geometry -> ZERO Z-Fighting! + Full Real PC Rear Details) === */}
+      {/* === 5. Photorealistic Rear I/O Panel (-X, True Fan Cutout + 2K PBR I/O, PCIe & PSU, ZERO Overlap!) === */}
       <group position={[-D / 2 + t / 2, 0, 0]}>
-        {/* Main Rear Steel Wall strictly inset inside Top, Bottom, and Back Side Cover */}
-        <mesh position={[0, 0, rearWallCenterZ]} castShadow receiveShadow>
-          <boxGeometry args={[t, innerH, rearWallWidthZ]} />
+        {/* Main Rear Steel Wall extruded with TRUE open circular fan aperture! */}
+        <mesh
+          geometry={rearWallCutoutGeo}
+          position={[0, 0, rearWallCenterZ]}
+          castShadow
+          receiveShadow
+        >
           <meshStandardMaterial
             map={chassisPbr.map}
             normalMap={chassisPbr.normalMap}
             normalScale={new THREE.Vector2(0.45, 0.45)}
             roughnessMap={chassisPbr.roughnessMap}
-            metalness={0.6}
-            roughness={0.54}
+            metalness={0.62}
+            roughness={0.52}
           />
         </mesh>
 
-        {/* Rear Panel Exterior Details (-X outward face at x = -t/2 - 0.005) */}
+        {/* Rear Panel Exterior Hardware Architecture (-X outward face at x = -t/2 - 0.005) */}
         <group position={[-t / 2 - 0.005, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          {/* 5a. Rear Exhaust Fan Honeycomb Vent Grille + Bezel + 4 Screws (aligned with real spinning fan!) */}
-          <group position={[rearFanZ, rearFanY, 0]}>
-            <mesh position={[0, 0, -0.001]}>
-              <boxGeometry args={[rearFanSize * 0.94, rearFanSize * 0.94, 0.004]} />
-              <meshStandardMaterial color="#1d212a" metalness={0.72} roughness={0.4} />
-            </mesh>
-            <mesh position={[0, 0, 0.002]}>
-              <planeGeometry args={[rearFanSize * 0.88, rearFanSize * 0.88]} />
+          {/* 5a. True See-Through Stamped Hexagonal Rear Exhaust Fan Grille (shows spinning blades behind!) */}
+          <group position={[rearFanZ, rearFanY, 0.002]}>
+            <mesh>
+              <planeGeometry args={[rearFanSize * 0.96, rearFanSize * 0.96]} />
               <meshStandardMaterial
-                color="#464d5c"
-                map={meshPbr.map}
-                normalMap={meshPbr.normalMap}
-                normalScale={new THREE.Vector2(0.95, 0.95)}
-                roughnessMap={meshPbr.roughnessMap}
+                map={rearFanGrilleAlpha}
+                alphaTest={0.45}
+                side={THREE.DoubleSide}
                 metalness={0.78}
-                roughness={0.42}
+                roughness={0.36}
               />
             </mesh>
+            {/* 4 Metallic Fan Mounting Screws seated inside corner oval tracks */}
             {[
-              [-rearFanSize * 0.42, -rearFanSize * 0.42],
-              [rearFanSize * 0.42, -rearFanSize * 0.42],
-              [-rearFanSize * 0.42, rearFanSize * 0.42],
-              [rearFanSize * 0.42, rearFanSize * 0.42],
+              [-rearFanSize * 0.39, -rearFanSize * 0.39],
+              [rearFanSize * 0.39, -rearFanSize * 0.39],
+              [-rearFanSize * 0.39, rearFanSize * 0.39],
+              [rearFanSize * 0.39, rearFanSize * 0.39],
             ].map(([sx, sy], i) => (
-              <mesh key={i} position={[sx, sy, 0.008]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.022, 0.022, 0.012, 12]} />
-                <meshStandardMaterial color="#b4bcc8" metalness={0.94} roughness={0.22} />
+              <mesh key={i} position={[sx, sy, 0.01]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.024, 0.024, 0.016, 14]} />
+                <meshStandardMaterial color="#cfd5e0" metalness={0.95} roughness={0.18} />
               </mesh>
             ))}
           </group>
 
-          {/* 5b. Motherboard Rear I/O Shield Cutout with Detailed Ports (USB, Ethernet, Audio, Gold SMA) */}
-          <group position={[rearIoZ, rearIoY, 0.003]}>
+          {/* 5b. 2K PBR Anodized Flagship Motherboard Rear I/O Shield + Real 3D Gold Wi-Fi 7 SMA Jacks */}
+          <group position={[rearIoZ, rearIoY, 0.004]}>
+            {/* Recessed metallic EMI cutout frame */}
             <mesh>
-              <boxGeometry args={[0.42, 1.32, 0.014]} />
-              <meshStandardMaterial color="#181b22" metalness={0.75} roughness={0.34} />
+              <boxGeometry args={[rearIoW + 0.03, rearIoH + 0.03, 0.014]} />
+              <meshStandardMaterial color="#6e7787" metalness={0.9} roughness={0.28} />
             </mesh>
-            {/* Beveled silver I/O perimeter rim */}
-            <mesh position={[0, 0, -0.002]}>
-              <boxGeometry args={[0.46, 1.36, 0.008]} />
-              <meshStandardMaterial color="#8f97a6" metalness={0.92} roughness={0.24} />
+            {/* Ultra-crisp 640x1920 PBR Rear I/O Shield Faceplate (exact 1:3 aspect -> zero stretch!) */}
+            <mesh position={[0, 0, 0.009]}>
+              <planeGeometry args={[rearIoW, rearIoH]} />
+              <meshPhysicalMaterial
+                map={rearIoPbr.map}
+                normalMap={rearIoPbr.normalMap}
+                normalScale={new THREE.Vector2(0.75, 0.75)}
+                roughnessMap={rearIoPbr.roughnessMap}
+                metalness={0.82}
+                roughness={0.42}
+                clearcoat={0.18}
+              />
             </mesh>
-            {/* USB-A Stacks (Blue / Red / Teal), RJ45 Ethernet, Audio Jacks */}
-            {[
-              { y: 0.46, c: '#2563eb', w: 0.14, h: 0.11 },
-              { y: 0.28, c: '#dc2626', w: 0.14, h: 0.11 },
-              { y: 0.1, c: '#1d4ed8', w: 0.14, h: 0.11 },
-              { y: -0.08, c: '#0ea5e9', w: 0.14, h: 0.11 },
-              { y: -0.26, c: '#d4af37', w: 0.16, h: 0.14 },
-            ].map((p, idx) => (
-              <group key={idx} position={[0, p.y, 0.01]}>
-                <mesh>
-                  <boxGeometry args={[p.w + 0.04, p.h + 0.03, 0.014]} />
-                  <meshStandardMaterial color="#c4cad4" metalness={0.95} roughness={0.2} />
+            {/* Real 3D Protruding Threaded Gold Coaxial Wi-Fi 7 SMA Connectors */}
+            {[-0.155, -0.222].map((wy, idx) => (
+              <group key={`sma-${idx}`} position={[rearIoW * 0.21, wy, 0.024]}>
+                <mesh rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.024, 0.024, 0.044, 6]} />
+                  <meshStandardMaterial color="#d9ae43" metalness={0.96} roughness={0.18} />
                 </mesh>
-                <mesh position={[0, 0, 0.006]}>
-                  <boxGeometry args={[p.w, p.h * 0.62, 0.008]} />
-                  <meshStandardMaterial color={p.c} metalness={0.45} roughness={0.42} />
+                <mesh position={[0, 0, 0.024]} rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.015, 0.015, 0.032, 16]} />
+                  <meshStandardMaterial color="#eac45c" metalness={0.97} roughness={0.16} />
                 </mesh>
               </group>
             ))}
-            {/* Dual Gold Wi-Fi SMA Antenna Posts */}
-            {[-0.08, 0.08].map((wx, idx) => (
-              <mesh key={`sma-${idx}`} position={[wx, -0.46, 0.024]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.025, 0.025, 0.048, 16]} />
-                <meshStandardMaterial color="#e0b548" metalness={0.96} roughness={0.18} />
-              </mesh>
-            ))}
           </group>
 
-          {/* 5c. 7 Horizontal Ventilated PCIe Expansion Slot Brackets */}
-          <group position={[isDualChamber ? 0.44 : 0.18, isDualChamber ? -0.48 : -0.22, 0.003]}>
+          {/* 5c. 1.5K PBR 7-Slot Ventilated PCIe Expansion Bay + Brushed Steel GPU Bracket & Clamp */}
+          <group position={[rearPcieZ, rearPcieY, 0.004]}>
             <mesh>
-              <boxGeometry args={[1.08, 1.24, 0.012]} />
-              <meshStandardMaterial color="#0b0c0f" metalness={0.45} roughness={0.62} />
+              <boxGeometry args={[rearPcieW + 0.03, rearPcieH + 0.03, 0.014]} />
+              <meshStandardMaterial color="#222731" metalness={0.75} roughness={0.38} />
             </mesh>
-            {Array.from({ length: 7 }, (_, i) => {
-              const sy = 0.48 - i * 0.16;
-              return (
-                <group key={i} position={[0, sy, 0.008]}>
-                  <mesh>
-                    <boxGeometry args={[0.98, 0.11, 0.01]} />
-                    <meshStandardMaterial
-                      color={i === 1 || i === 2 ? '#b8c0cc' : '#262a33'}
-                      metalness={0.85}
-                      roughness={0.28}
-                    />
-                  </mesh>
-                  {/* Vented slot cutouts or HDMI/DP ports on active GPU slots */}
-                  {i === 1 || i === 2 ? (
-                    [-0.3, -0.1, 0.1, 0.3].map((px, pi) => (
-                      <mesh key={pi} position={[px, 0, 0.007]}>
-                        <boxGeometry args={[0.12, 0.048, 0.008]} />
-                        <meshStandardMaterial color="#07080a" metalness={0.5} roughness={0.5} />
-                      </mesh>
-                    ))
-                  ) : (
-                    [-0.24, 0.0, 0.24].map((vx, vi) => (
-                      <mesh key={vi} position={[vx, 0, 0.007]}>
-                        <boxGeometry args={[0.18, 0.042, 0.008]} />
-                        <meshStandardMaterial color="#050608" roughness={0.9} />
-                      </mesh>
-                    ))
-                  )}
-                </group>
-              );
-            })}
+            <mesh position={[0, 0, 0.009]}>
+              <planeGeometry args={[rearPcieW, rearPcieH]} />
+              <meshPhysicalMaterial
+                map={rearPciePbr.map}
+                normalMap={rearPciePbr.normalMap}
+                normalScale={new THREE.Vector2(0.85, 0.85)}
+                roughnessMap={rearPciePbr.roughnessMap}
+                metalness={0.84}
+                roughness={0.38}
+                clearcoat={0.15}
+              />
+            </mesh>
+            {/* Hinged Steel PCIe Security Latch Bar along right edge */}
+            <mesh position={[rearPcieW * 0.47, 0, 0.016]}>
+              <boxGeometry args={[0.075, rearPcieH - 0.04, 0.016]} />
+              <meshStandardMaterial color="#2a303c" metalness={0.82} roughness={0.32} />
+            </mesh>
           </group>
 
-          {/* 5d. Rear PSU Cutout Plate (Honeycomb Exhaust + C14 AC Inlet + Red/Black Rocker Switch) */}
+          {/* 5d. 1.5K PBR Rear PSU Exhaust Module (High-Contrast Hex Vent + 3D C14 Socket + I/O Switch) */}
           <group
-            position={[rearPsuZ, rearPsuY, 0.004]}
+            position={[rearPsuZ, rearPsuY, 0.005]}
             rotation={[0, 0, isDualChamber ? Math.PI / 2 : 0]}
           >
             <mesh>
-              <boxGeometry args={[1.42, 0.8, 0.012]} />
-              <meshStandardMaterial color="#121419" metalness={0.62} roughness={0.44} />
+              <boxGeometry args={[1.44, 0.82, 0.014]} />
+              <meshStandardMaterial color="#252a35" metalness={0.76} roughness={0.38} />
             </mesh>
-            <mesh position={[0, 0, 0.008]}>
-              <planeGeometry args={[1.3, 0.68]} />
-              <meshStandardMaterial
-                map={meshPbr.map}
-                normalMap={meshPbr.normalMap}
+            <mesh position={[0, 0, 0.009]}>
+              <planeGeometry args={[1.4, 0.78]} />
+              <meshPhysicalMaterial
+                map={rearPsuPbr.map}
+                normalMap={rearPsuPbr.normalMap}
                 normalScale={new THREE.Vector2(0.95, 0.95)}
-                roughnessMap={meshPbr.roughnessMap}
-                metalness={0.72}
-                roughness={0.48}
+                roughnessMap={rearPsuPbr.roughnessMap}
+                metalness={0.82}
+                roughness={0.4}
+                clearcoat={0.12}
               />
             </mesh>
-            {/* C14 3-Prong AC Power Socket */}
-            <group position={[-0.38, -0.06, 0.016]}>
+            {/* Real 3D Molded IEC C14 3-Prong AC Power Socket */}
+            <group position={[-0.43, -0.02, 0.02]}>
               <mesh>
-                <boxGeometry args={[0.26, 0.2, 0.022]} />
-                <meshStandardMaterial color="#090a0d" roughness={0.72} />
+                <boxGeometry args={[0.25, 0.19, 0.024]} />
+                <meshStandardMaterial color="#0b0c10" roughness={0.68} />
               </mesh>
-              {[-0.06, 0.06].map((px, i) => (
-                <mesh key={i} position={[px, -0.03, 0.012]}>
-                  <boxGeometry args={[0.022, 0.045, 0.014]} />
-                  <meshStandardMaterial color="#d4dae4" metalness={0.95} roughness={0.18} />
+              <mesh position={[0, 0, 0.006]}>
+                <boxGeometry args={[0.2, 0.14, 0.016]} />
+                <meshStandardMaterial color="#040507" roughness={0.92} />
+              </mesh>
+              {[-0.055, 0.055].map((px, i) => (
+                <mesh key={i} position={[px, -0.028, 0.016]}>
+                  <boxGeometry args={[0.02, 0.042, 0.018]} />
+                  <meshStandardMaterial color="#dce2ec" metalness={0.96} roughness={0.16} />
                 </mesh>
               ))}
-              <mesh position={[0, 0.035, 0.012]}>
-                <boxGeometry args={[0.022, 0.045, 0.014]} />
-                <meshStandardMaterial color="#d4dae4" metalness={0.95} roughness={0.18} />
+              <mesh position={[0, 0.032, 0.016]}>
+                <boxGeometry args={[0.02, 0.042, 0.018]} />
+                <meshStandardMaterial color="#dce2ec" metalness={0.96} roughness={0.16} />
               </mesh>
             </group>
-            {/* Tactile I/O Power Rocker Switch */}
-            <mesh position={[-0.08, -0.06, 0.018]}>
-              <boxGeometry args={[0.13, 0.18, 0.028]} />
-              <meshStandardMaterial color="#1e222a" roughness={0.48} />
-            </mesh>
-            <mesh position={[-0.08, -0.02, 0.034]}>
-              <boxGeometry args={[0.06, 0.014, 0.004]} />
-              <meshStandardMaterial color="#e5e7eb" roughness={0.4} />
-            </mesh>
+            {/* Real 3D Angled Two-Tone I/O Power Rocker Switch */}
+            <group position={[-0.2, -0.02, 0.02]}>
+              <mesh>
+                <boxGeometry args={[0.13, 0.19, 0.022]} />
+                <meshStandardMaterial color="#101218" roughness={0.6} />
+              </mesh>
+              <mesh position={[0, 0, 0.014]} rotation={[0.18, 0, 0]}>
+                <boxGeometry args={[0.095, 0.145, 0.024]} />
+                <meshStandardMaterial color="#232833" roughness={0.42} metalness={0.25} />
+              </mesh>
+              <mesh position={[0, 0.036, 0.028]}>
+                <boxGeometry args={[0.046, 0.012, 0.004]} />
+                <meshStandardMaterial color="#f1f5f9" roughness={0.35} />
+              </mesh>
+            </group>
           </group>
 
           {/* 5e. 4 Rear Knurled Thumbscrews securing both side panels */}
@@ -647,7 +673,7 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <Thumbscrew position={[W / 2 - 0.06, -innerH * 0.42, 0.022]} rotation={[Math.PI / 2, 0, 0]} />
         </group>
 
-        {/* Real Hollow Spinning Rear Exhaust Fan mounted cleanly inside rear wall */}
+        {/* Real Hollow Spinning Rear Exhaust Fan mounted cleanly inside rear wall cutout */}
         <RealisticFan
           size={rearFanSize}
           depth={0.2}

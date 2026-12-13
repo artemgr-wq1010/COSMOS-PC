@@ -5,6 +5,7 @@ const roundedBoxCache = new Map<string, THREE.BufferGeometry>();
 const fanBladeCache = new Map<string, THREE.BufferGeometry>();
 const hollowFanFrameCache = new Map<string, THREE.BufferGeometry>();
 const gpuShroudCutoutCache = new Map<string, THREE.BufferGeometry>();
+const rearWallCutoutCache = new Map<string, THREE.BufferGeometry>();
 
 /**
  * Cached chamfered/beveled box geometry so hardware shrouds, heatsinks,
@@ -218,4 +219,58 @@ export function createTowerHeatpipeGeometry(
     new THREE.Vector3(offsetX, offsetY, height * 0.94),
   ]);
   return new THREE.TubeGeometry(curve, 18, radius, 12, false);
+}
+
+/**
+ * Rear steel case panel extruded with a TRUE circular airflow aperture punched
+ * straight through X at the rear exhaust fan's exact (localZ, localY) coordinate!
+ * Lets you see the real spinning 9-blade rear fan right through the exterior hex grille.
+ */
+export function getRearWallWithFanCutoutGeometry(
+  widthZ: number,
+  heightY: number,
+  thicknessX: number,
+  holeLocalZ: number,
+  holeLocalY: number,
+  holeRadius: number
+): THREE.BufferGeometry {
+  const key = `rearwall-${widthZ.toFixed(3)}-${heightY.toFixed(3)}-${thicknessX.toFixed(3)}-${holeLocalZ.toFixed(3)}-${holeLocalY.toFixed(3)}-${holeRadius.toFixed(3)}`;
+  const hit = rearWallCutoutCache.get(key);
+  if (hit) return hit;
+
+  const hw = widthZ / 2;
+  const hh = heightY / 2;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, -hh);
+  shape.lineTo(hw, -hh);
+  shape.lineTo(hw, hh);
+  shape.lineTo(-hw, hh);
+  shape.closePath();
+
+  // Safely clamp circular hole strictly inside the rear wall perimeter
+  const safeR = Math.min(
+    holeRadius,
+    hw - Math.abs(holeLocalZ) - 0.04,
+    hh - Math.abs(holeLocalY) - 0.04
+  );
+  if (safeR > 0.15) {
+    const hole = new THREE.Path();
+    // Shape X will map to -Z (or +Z) after rotateY(Math.PI / 2):
+    // rotateY(Math.PI / 2) sends (x, y, z) -> (z, y, -x), so to place hole at world +holeLocalZ we set shapeX = -holeLocalZ!
+    hole.absarc(-holeLocalZ, holeLocalY, safeR, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thicknessX,
+    bevelEnabled: false,
+    curveSegments: 32,
+  });
+  geo.translate(0, 0, -thicknessX / 2);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+
+  rearWallCutoutCache.set(key, geo);
+  return geo;
 }
