@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { CpuComponent } from '../../types/hardware';
 import { getCpuIhsPBR, getCpuUndersidePBR } from '../textures';
@@ -9,7 +9,7 @@ interface CpuModelProps {
   inspectMode?: boolean;
 }
 
-/** Extruded notched AM5 IHS shape ("octopus" cutouts) */
+/** Extruded notched AM5 IHS shape ("octopus" 8-cutout heatspreader) */
 function createAm5IhsGeometry(w: number, h: number, depth: number): THREE.ExtrudeGeometry {
   const hw = w / 2;
   const hh = h / 2;
@@ -58,24 +58,76 @@ function createAm5IhsGeometry(w: number, h: number, depth: number): THREE.Extrud
   return geo;
 }
 
+/** Real 3D protruding gold PGA pin field for AMD AM4 CPUs (1 draw call via InstancedMesh!) */
+const Am4GoldPins: React.FC<{ pcbW: number; pcbH: number; pcbThickness: number }> = ({
+  pcbW,
+  pcbH,
+  pcbThickness,
+}) => {
+  const instRef = useRef<THREE.InstancedMesh>(null);
+  const grid = 21; // 21x21 perimeter matrix with authentic AM4 central void & corner keyways
+
+  const pinCoords = useMemo(() => {
+    const pts: [number, number][] = [];
+    const spanX = pcbW * 0.84;
+    const spanY = pcbH * 0.84;
+    for (let r = 0; r < grid; r++) {
+      for (let c = 0; c < grid; c++) {
+        // Skip authentic central capacitor square cutout
+        if (r >= 7 && r <= 13 && c >= 7 && c <= 13) continue;
+        // Skip Pin-1 corner keyway triangle
+        if (r <= 1 && c <= 1) continue;
+        if (r >= grid - 2 && c >= grid - 2) continue;
+        const x = ((c / (grid - 1)) - 0.5) * spanX;
+        const y = ((r / (grid - 1)) - 0.5) * spanY;
+        pts.push([x, y]);
+      }
+    }
+    return pts;
+  }, [pcbW, pcbH]);
+
+  useEffect(() => {
+    const inst = instRef.current;
+    if (!inst) return;
+    const dummy = new THREE.Object3D();
+    dummy.rotation.set(Math.PI / 2, 0, 0);
+    pinCoords.forEach(([x, y], i) => {
+      dummy.position.set(x, y, -pcbThickness * 0.5 - 0.015);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+  }, [pinCoords, pcbThickness]);
+
+  return (
+    <instancedMesh ref={instRef} args={[undefined, undefined, pinCoords.length]}>
+      <cylinderGeometry args={[0.0042, 0.0036, 0.028, 6]} />
+      <meshStandardMaterial color="#e6be4c" metalness={0.97} roughness={0.18} />
+    </instancedMesh>
+  );
+};
+
 export const CpuModel: React.FC<CpuModelProps> = ({ cpu, inspectMode = false }) => {
   const scale = inspectMode ? 3.4 : 1.0;
 
   const isRectangular = cpu.socket === 'LGA1700' || cpu.socket === 'LGA1851';
   const isAm5 = cpu.socket === 'AM5';
-  const pcbW = isRectangular ? 0.38 : cpu.socket === 'LGA1200' ? 0.38 : 0.41;
-  const pcbH = isRectangular ? 0.46 : cpu.socket === 'LGA1200' ? 0.38 : 0.41;
+  const isAm4 = cpu.socket === 'AM4';
+
+  const pcbW = isRectangular ? 0.375 : cpu.socket === 'LGA1200' ? 0.375 : 0.41;
+  const pcbH = isRectangular ? 0.46 : cpu.socket === 'LGA1200' ? 0.375 : 0.41;
   const pcbThickness = 0.022;
-  const ihsThickness = 0.036;
+  const ihsThickness = isAm4 ? 0.032 : 0.036;
+
+  const ihsAspect = isAm5
+    ? 1.0
+    : isAm4
+      ? 1.0
+      : (pcbW * 0.72) / (pcbH * 0.78);
 
   const ihsPbr = useMemo(
-    () =>
-      getCpuIhsPBR(
-        cpu.engravingLines,
-        cpu.brand,
-        isAm5 ? 1.0 : (pcbW * 0.75) / (pcbH * 0.77)
-      ),
-    [cpu.engravingLines, cpu.brand, isAm5, pcbW, pcbH]
+    () => getCpuIhsPBR(cpu.engravingLines, cpu.brand, ihsAspect, cpu.socket),
+    [cpu.engravingLines, cpu.brand, ihsAspect, cpu.socket]
   );
   const undersidePbr = useMemo(() => getCpuUndersidePBR(cpu.socket), [cpu.socket]);
 
@@ -84,39 +136,47 @@ export const CpuModel: React.FC<CpuModelProps> = ({ cpu, inspectMode = false }) 
     [isAm5, pcbW, pcbH, ihsThickness]
   );
 
-  const ihsCapGeo = useMemo(
-    () => getRoundedBoxGeometry(pcbW * 0.8, pcbH * 0.82, ihsThickness * 0.72, 0.009, 3),
-    [pcbW, pcbH, ihsThickness]
-  );
-  const ihsLipGeo = useMemo(
-    () => getRoundedBoxGeometry(pcbW * 0.88, pcbH * 0.88, ihsThickness * 0.48, 0.007, 2),
+  // Authentic AM4 single-piece full-coverage flat square IHS (NO Intel side wings!)
+  const am4IhsGeo = useMemo(
+    () => getRoundedBoxGeometry(pcbW * 0.91, pcbH * 0.91, ihsThickness, 0.011, 3),
     [pcbW, pcbH, ihsThickness]
   );
 
-  const pcbColor = cpu.brand === 'AMD' ? '#0f4c38' : '#0f4158';
+  // Authentic Intel LGA two-tier stepped wing-ear IHS
+  const intelCapGeo = useMemo(
+    () => getRoundedBoxGeometry(pcbW * 0.74, pcbH * 0.82, ihsThickness * 0.72, 0.009, 3),
+    [pcbW, pcbH, ihsThickness]
+  );
+  const intelWingLipGeo = useMemo(
+    () => getRoundedBoxGeometry(pcbW * 0.88, pcbH * 0.54, ihsThickness * 0.42, 0.007, 2),
+    [pcbW, pcbH, ihsThickness]
+  );
+
+  const pcbColor = isAm4 ? '#0c593c' : isAm5 ? '#0f4c38' : '#0c435c';
 
   return (
     <group scale={scale}>
-      {/* === 1. Multi-Layer Fiberglass Substrate PCB with Clearcoat Solder Mask === */}
+      {/* === 1. Multi-Layer Fiberglass Substrate PCB === */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[pcbW, pcbH, pcbThickness]} />
         <meshPhysicalMaterial
           color={pcbColor}
-          metalness={0.24}
+          metalness={0.22}
           roughness={0.44}
           clearcoat={0.45}
           clearcoatRoughness={0.28}
         />
       </mesh>
 
-      {/* Gold Pin-1 Corner Alignment Triangle */}
-      <mesh position={[-pcbW * 0.43, -pcbH * 0.43, pcbThickness * 0.52]}>
-        <boxGeometry args={[0.032, 0.032, 0.004]} />
+      {/* Gold Pin-1 Corner Alignment Triangle on PCB */}
+      <mesh position={[-pcbW * 0.44, -pcbH * 0.44, pcbThickness * 0.52]}>
+        <boxGeometry args={[0.028, 0.028, 0.004]} />
         <meshStandardMaterial color="#e8bf50" metalness={0.96} roughness={0.16} />
       </mesh>
 
-      {/* === 2. Satin Nickel-Plated IHS with 1K Sobel NormalMap Laser Engraving === */}
+      {/* === 2. Socket-Accurate Nickel-Plated IHS === */}
       {isAm5 && am5Geo ? (
+        /* AMD AM5: Signature 8-Notch "Octopus" IHS with Exposed Ceramic SMD Capacitors */
         <group position={[0, 0, pcbThickness * 0.5 + ihsThickness * 0.48]}>
           <mesh geometry={am5Geo} castShadow receiveShadow>
             <meshPhysicalMaterial
@@ -135,7 +195,7 @@ export const CpuModel: React.FC<CpuModelProps> = ({ cpu, inspectMode = false }) 
               normalScale={new THREE.Vector2(0.55, 0.55)}
               roughnessMap={ihsPbr.roughnessMap}
               metalness={0.9}
-              roughness={0.48}
+              roughness={0.46}
               clearcoat={0.15}
             />
           </mesh>
@@ -155,13 +215,41 @@ export const CpuModel: React.FC<CpuModelProps> = ({ cpu, inspectMode = false }) 
             </mesh>
           ))}
         </group>
+      ) : isAm4 ? (
+        /* AMD AM4: Authentic Single-Piece Full-Coverage Flat Square Ryzen IHS (ZERO Intel Side Wings!) */
+        <group position={[0, 0, pcbThickness * 0.5 + ihsThickness * 0.48]}>
+          <mesh geometry={am4IhsGeo} castShadow receiveShadow>
+            <meshPhysicalMaterial
+              color="#d5dbe4"
+              metalness={0.94}
+              roughness={0.22}
+              clearcoat={0.18}
+              clearcoatRoughness={0.28}
+            />
+          </mesh>
+          {/* Full-surface bold RYZEN laser engraving plate */}
+          <mesh position={[0, 0, ihsThickness * 0.5 + 0.001]}>
+            <planeGeometry args={[pcbW * 0.86, pcbH * 0.86]} />
+            <meshPhysicalMaterial
+              map={ihsPbr.map}
+              normalMap={ihsPbr.normalMap}
+              normalScale={new THREE.Vector2(0.55, 0.55)}
+              roughnessMap={ihsPbr.roughnessMap}
+              metalness={0.88}
+              roughness={0.44}
+            />
+          </mesh>
+        </group>
       ) : (
+        /* Intel LGA1200 / LGA1700 / LGA1851: Iconic 2-Tier Stepped IHS with Side ILM Retention Wings */
         <group position={[0, 0, pcbThickness * 0.5 + ihsThickness * 0.5]}>
-          <mesh geometry={ihsLipGeo} position={[0, 0, -ihsThickness * 0.26]} castShadow>
+          {/* Lower wide side ILM retention wings ("ears") */}
+          <mesh geometry={intelWingLipGeo} position={[0, 0, -ihsThickness * 0.28]} castShadow>
             <meshPhysicalMaterial color="#c4cbd6" metalness={0.95} roughness={0.2} />
           </mesh>
+          {/* Raised narrower beveled top cap */}
           <mesh
-            geometry={ihsCapGeo}
+            geometry={intelCapGeo}
             position={[0, 0, ihsThickness * 0.14]}
             castShadow
             receiveShadow
@@ -175,20 +263,20 @@ export const CpuModel: React.FC<CpuModelProps> = ({ cpu, inspectMode = false }) 
             />
           </mesh>
           <mesh position={[0, 0, ihsThickness * 0.51]}>
-            <planeGeometry args={[pcbW * 0.75, pcbH * 0.77]} />
+            <planeGeometry args={[pcbW * 0.7, pcbH * 0.78]} />
             <meshPhysicalMaterial
               map={ihsPbr.map}
               normalMap={ihsPbr.normalMap}
               normalScale={new THREE.Vector2(0.55, 0.55)}
               roughnessMap={ihsPbr.roughnessMap}
               metalness={0.9}
-              roughness={0.48}
+              roughness={0.46}
             />
           </mesh>
         </group>
       )}
 
-      {/* === 3. Underside 1K Sobel NormalMap Gold LGA Contact Pads / AM4 Pin Grid === */}
+      {/* === 3. Socket-Accurate Underside: Real 3D Gold PGA Pins for AM4 OR Flat LGA Pads for AM5/Intel === */}
       <mesh position={[0, 0, -pcbThickness * 0.51]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[pcbW * 0.96, pcbH * 0.96]} />
         <meshStandardMaterial
@@ -200,12 +288,7 @@ export const CpuModel: React.FC<CpuModelProps> = ({ cpu, inspectMode = false }) 
           roughness={0.42}
         />
       </mesh>
-      {cpu.socket === 'AM4' && (
-        <mesh position={[0, 0, -pcbThickness * 0.68]}>
-          <boxGeometry args={[pcbW * 0.86, pcbH * 0.86, 0.014]} />
-          <meshStandardMaterial color="#e0b54c" metalness={0.96} roughness={0.22} />
-        </mesh>
-      )}
+      {isAm4 && <Am4GoldPins pcbW={pcbW} pcbH={pcbH} pcbThickness={pcbThickness} />}
     </group>
   );
 };

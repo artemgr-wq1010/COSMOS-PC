@@ -366,12 +366,12 @@ export const GpuModel: React.FC<GpuModelProps> = ({
         <meshPhysicalMaterial
           map={shroudPbr.map}
           normalMap={shroudPbr.normalMap}
-          normalScale={new THREE.Vector2(0.55, 0.55)}
+          normalScale={new THREE.Vector2(0.18, 0.18)}
           roughnessMap={shroudPbr.roughnessMap}
-          metalness={0.5}
-          roughness={0.58}
-          clearcoat={0.18}
-          clearcoatRoughness={0.42}
+          metalness={0.22}
+          roughness={0.46}
+          clearcoat={0.1}
+          clearcoatRoughness={0.38}
         />
       </mesh>
 
@@ -383,33 +383,82 @@ export const GpuModel: React.FC<GpuModelProps> = ({
         <meshPhysicalMaterial
           map={shroudPbr.map}
           normalMap={shroudPbr.normalMap}
-          normalScale={new THREE.Vector2(0.55, 0.55)}
+          normalScale={new THREE.Vector2(0.18, 0.18)}
           roughnessMap={shroudPbr.roughnessMap}
-          metalness={0.56}
-          roughness={0.52}
-          clearcoat={0.22}
-          clearcoatRoughness={0.36}
+          metalness={0.24}
+          roughness={0.44}
+          clearcoat={0.12}
+          clearcoatRoughness={0.35}
         />
       </mesh>
 
-      {/* Upper & lower CNC chamfered aluminum accent bars */}
-      <mesh position={[length / 2, thickness * 0.34, depth * 0.518]} rotation={[0.25, 0, 0]}>
-        <boxGeometry args={[length - 0.06, 0.036, 0.024]} />
-        <meshStandardMaterial color={gpu.accentColor} metalness={0.94} roughness={0.18} />
-      </mesh>
-      <mesh position={[length / 2, -thickness * 0.35, depth * 0.518]} rotation={[-0.25, 0, 0]}>
-        <boxGeometry args={[length - 0.06, 0.03, 0.024]} />
-        <meshStandardMaterial color={gpu.accentColor} metalness={0.92} roughness={0.2} />
-      </mesh>
+      {/* Upper & lower CNC chamfered brand-distinctive accent bars & Founders Edition X-frame */}
+      {gpu.designStyle === 'founders' ? (
+        <>
+          {/* Iconic NVIDIA Founders Edition Titanium Infinity Hourglass Frame */}
+          <mesh position={[length / 2, thickness * 0.36, depth * 0.518]}>
+            <boxGeometry args={[length - 0.04, 0.052, 0.032]} />
+            <meshStandardMaterial color="#8f97a3" metalness={0.95} roughness={0.22} />
+          </mesh>
+          <mesh position={[length / 2, -thickness * 0.36, depth * 0.518]}>
+            <boxGeometry args={[length - 0.04, 0.052, 0.032]} />
+            <meshStandardMaterial color="#8f97a3" metalness={0.95} roughness={0.22} />
+          </mesh>
+          {/* Diagonal hourglass ribs cleanly framing the centered GEFORCE RTX nameplate (zero overlap!) */}
+          <mesh position={[length * 0.13, 0, depth * 0.522]} rotation={[0, 0, 0.42]}>
+            <boxGeometry args={[0.042, thickness * 0.84, 0.026]} />
+            <meshStandardMaterial color="#969eab" metalness={0.94} roughness={0.22} />
+          </mesh>
+          <mesh position={[length * 0.87, 0, depth * 0.522]} rotation={[0, 0, -0.42]}>
+            <boxGeometry args={[0.042, thickness * 0.84, 0.026]} />
+            <meshStandardMaterial color="#969eab" metalness={0.94} roughness={0.22} />
+          </mesh>
+        </>
+      ) : gpu.designStyle === 'amd-ref' ? (
+        <>
+          {/* Iconic AMD Radeon Reference Crimson-Red Anodized Accent Bar + Machined Silver Spine */}
+          <mesh position={[length / 2, thickness * 0.35, depth * 0.52]} rotation={[0.2, 0, 0]}>
+            <boxGeometry args={[length - 0.05, 0.046, 0.028]} />
+            <meshStandardMaterial color="#dc2626" metalness={0.82} roughness={0.24} />
+          </mesh>
+          <mesh position={[length / 2, -thickness * 0.35, depth * 0.518]} rotation={[-0.2, 0, 0]}>
+            <boxGeometry args={[length - 0.06, 0.034, 0.024]} />
+            <meshStandardMaterial color="#aeb6c4" metalness={0.92} roughness={0.22} />
+          </mesh>
+        </>
+      ) : gpu.designStyle === 'intel-arc' ? (
+        <>
+          {/* Sleek Intel Arc Limited Edition Matte Unibody + Brushed Silver Perimeter Trim */}
+          <mesh position={[length / 2, thickness * 0.35, depth * 0.518]}>
+            <boxGeometry args={[length - 0.04, 0.032, 0.024]} />
+            <meshStandardMaterial color="#38bdf8" metalness={0.85} roughness={0.22} />
+          </mesh>
+          <mesh position={[length / 2, -thickness * 0.35, depth * 0.518]}>
+            <boxGeometry args={[length - 0.04, 0.032, 0.024]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.94} roughness={0.18} />
+          </mesh>
+        </>
+      ) : (
+        <>
+          <mesh position={[length / 2, thickness * 0.34, depth * 0.518]} rotation={[0.25, 0, 0]}>
+            <boxGeometry args={[length - 0.06, 0.036, 0.024]} />
+            <meshStandardMaterial color={gpu.accentColor} metalness={0.94} roughness={0.18} />
+          </mesh>
+          <mesh position={[length / 2, -thickness * 0.35, depth * 0.518]} rotation={[-0.25, 0, 0]}>
+            <boxGeometry args={[length - 0.06, 0.03, 0.024]} />
+            <meshStandardMaterial color={gpu.accentColor} metalness={0.92} roughness={0.2} />
+          </mesh>
+        </>
+      )}
 
       {/* Beveled end cap (+X) */}
       <mesh geometry={endCapGeo} position={[length - 0.015, 0, 0]}>
         <meshStandardMaterial
           map={shroudPbr.map}
           normalMap={shroudPbr.normalMap}
-          normalScale={new THREE.Vector2(0.5, 0.5)}
+          normalScale={new THREE.Vector2(0.18, 0.18)}
           roughnessMap={shroudPbr.roughnessMap}
-          metalness={0.54}
+          metalness={0.24}
           roughness={0.46}
         />
       </mesh>

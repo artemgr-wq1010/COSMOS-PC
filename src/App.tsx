@@ -71,6 +71,24 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'configurator' | 'fps'>('configurator');
   const [activeCategory, setActiveCategory] = useState<ComponentCategory>('gpu');
   const [copied, setCopied] = useState(false);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+
+  const isFocusMode = !leftOpen && !rightOpen;
+  const handleToggleFocus = useCallback(() => {
+    if (!leftOpen && !rightOpen) {
+      setLeftOpen(true);
+      setRightOpen(true);
+    } else {
+      setLeftOpen(false);
+      setRightOpen(false);
+    }
+  }, [leftOpen, rightOpen]);
+
+  const handleSelectCategoryFromSummary = useCallback((cat: ComponentCategory) => {
+    setActiveCategory(cat);
+    setLeftOpen(true);
+  }, []);
 
   // Settings persisted to localStorage (defaults to maximum Ultra graphics!)
   const [appSettings, setAppSettings] = useState<AppSettings>(() => loadAppSettings());
@@ -265,19 +283,21 @@ export const App: React.FC = () => {
       <main className="relative flex min-h-0 flex-1 overflow-hidden">
         {activeTab === 'configurator' ? (
           <div className="flex h-full w-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-            {/* Left: Component Catalog & Filters */}
-            <div className="h-[46vh] shrink-0 lg:h-full lg:w-[340px] xl:w-[376px]">
-              <ComponentCatalog
-                language={appSettings.language}
-                build={build}
-                activeCategory={activeCategory}
-                onSelectCategory={setActiveCategory}
-                onPickComponent={handlePickComponent}
-                onInspectComponent={handleInspectComponent}
-              />
-            </div>
+            {/* Left: Clean Collapsible Component Catalog */}
+            {leftOpen && (
+              <div className="h-[44vh] shrink-0 lg:h-full lg:w-[306px] xl:w-[326px]">
+                <ComponentCatalog
+                  language={appSettings.language}
+                  build={build}
+                  activeCategory={activeCategory}
+                  onSelectCategory={setActiveCategory}
+                  onPickComponent={handlePickComponent}
+                  onInspectComponent={handleInspectComponent}
+                />
+              </div>
+            )}
 
-            {/* Center: Pure Black Cosmic 3D Viewport */}
+            {/* Center: Expansive Pure Black Cosmic 3D Viewport */}
             <section className="relative min-h-[420px] min-w-0 flex-1 overflow-hidden bg-black lg:min-h-0">
               <SceneCanvas
                 build={build}
@@ -290,22 +310,30 @@ export const App: React.FC = () => {
                 build={build}
                 controls={sceneControls}
                 onChange={handlePatchScene}
+                leftOpen={leftOpen}
+                rightOpen={rightOpen}
+                isFocusMode={isFocusMode}
+                onToggleLeft={() => setLeftOpen((v) => !v)}
+                onToggleRight={() => setRightOpen((v) => !v)}
+                onToggleFocus={handleToggleFocus}
               />
             </section>
 
-            {/* Right: Build Summary, Wattage, Bottleneck & Compatibility */}
-            <div className="shrink-0 lg:h-full lg:w-[272px] xl:w-[300px]">
-              <BuildSummaryPanel
-                language={appSettings.language}
-                build={build}
-                report={compatReport}
-                activeCategory={activeCategory}
-                onSelectCategory={setActiveCategory}
-                onInspectCategory={handleInspectCategory}
-                onClearCategory={handleClearCategory}
-                onGoToFps={() => setActiveTab('fps')}
-              />
-            </div>
+            {/* Right: Compact Collapsible Build Summary */}
+            {rightOpen && (
+              <div className="shrink-0 lg:h-full lg:w-[250px] xl:w-[266px]">
+                <BuildSummaryPanel
+                  language={appSettings.language}
+                  build={build}
+                  report={compatReport}
+                  activeCategory={activeCategory}
+                  onSelectCategory={handleSelectCategoryFromSummary}
+                  onInspectCategory={handleInspectCategory}
+                  onClearCategory={handleClearCategory}
+                  onGoToFps={() => setActiveTab('fps')}
+                />
+              </div>
+            )}
           </div>
         ) : (
           <FpsSimulatorView

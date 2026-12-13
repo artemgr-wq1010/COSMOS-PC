@@ -6,9 +6,11 @@ import {
   Eye,
   EyeOff,
   Fan,
+  Maximize2,
+  Minimize2,
+  PanelLeft,
+  PanelRight,
   Search,
-  Sun,
-  SunDim,
 } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import {
@@ -25,15 +27,37 @@ interface ViewportControlsProps {
   build: PcBuild;
   controls: SceneControlsState;
   onChange: (patch: Partial<SceneControlsState>) => void;
+  leftOpen: boolean;
+  rightOpen: boolean;
+  isFocusMode: boolean;
+  onToggleLeft: () => void;
+  onToggleRight: () => void;
+  onToggleFocus: () => void;
 }
 
-const RGB_KEYS: RgbMode[] = ['off', 'white', 'ice', 'amber', 'cosmic', 'spectrum'];
+const RGB_SWATCHES: { key: RgbMode; bg: string; ring?: boolean }[] = [
+  { key: 'off', bg: '#1a1a1a', ring: true },
+  { key: 'white', bg: '#ffffff' },
+  { key: 'ice', bg: '#7dd3fc' },
+  { key: 'amber', bg: '#fbbf24' },
+  { key: 'cosmic', bg: '#a78bfa' },
+  {
+    key: 'spectrum',
+    bg: 'conic-gradient(from 0deg, #f43f5e, #f59e0b, #22c55e, #38bdf8, #a855f7, #f43f5e)',
+  },
+];
 
 export const ViewportControls: React.FC<ViewportControlsProps> = ({
   language,
   build,
   controls,
   onChange,
+  leftOpen,
+  rightOpen,
+  isFocusMode,
+  onToggleLeft,
+  onToggleRight,
+  onToggleFocus,
 }) => {
   const t = TRANSLATIONS[language];
   const inspectedName = getSelectedName(build, controls.inspectTarget, language);
@@ -41,35 +65,90 @@ export const ViewportControls: React.FC<ViewportControlsProps> = ({
 
   return (
     <>
-      {/* Top Left Overlay: View Mode Switcher & Inspect Target Selector */}
-      <div className="pointer-events-none absolute left-4 top-4 z-10 flex max-w-[calc(100%-2rem)] flex-col gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onChange({ viewMode: 'assembly' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
-              controls.viewMode === 'assembly' ? 'cosmos-btn-active' : 'cosmos-btn'
-            }`}
-          >
-            <Box className="h-3.5 w-3.5" strokeWidth={1.6} />
-            <span>{t.viewport.fullPc}</span>
-          </button>
+      {/* Top Minimal Bar: Panel Toggles, View Switcher & Fullscreen 3D Focus */}
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          {/* Top-Left: Toggle Catalog + Mode Segmented Switcher */}
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onToggleLeft}
+              title={t.viewport.toggleCatalog}
+              className={`hidden h-8 w-8 items-center justify-center lg:flex ${
+                leftOpen ? 'cosmos-btn text-white' : 'cosmos-btn-active'
+              }`}
+            >
+              <PanelLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onChange({ viewMode: 'inspect' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
-              controls.viewMode === 'inspect' ? 'cosmos-btn-active' : 'cosmos-btn'
-            }`}
-          >
-            <Search className="h-3.5 w-3.5" strokeWidth={1.6} />
-            <span>{t.viewport.inspectPart}</span>
-          </button>
+            <div className="flex items-center border border-[#262626] bg-[#0a0a0a]/90 p-0.5 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => onChange({ viewMode: 'assembly' })}
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition-colors ${
+                  controls.viewMode === 'assembly'
+                    ? 'bg-white text-black'
+                    : 'text-[#a3a3a3] hover:text-white'
+                }`}
+              >
+                <Box className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>{t.viewport.fullPc}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onChange({ viewMode: 'inspect' })}
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition-colors ${
+                  controls.viewMode === 'inspect'
+                    ? 'bg-white text-black'
+                    : 'text-[#a3a3a3] hover:text-white'
+                }`}
+              >
+                <Search className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>{t.viewport.inspectPart}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Top-Right: 1-Click Full 3D Focus + Toggle Summary */}
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onToggleFocus}
+              title={isFocusMode ? t.viewport.exitFocus3d : t.viewport.focus3d}
+              className={`hidden h-8 items-center gap-1.5 px-2.5 text-[11px] font-medium lg:flex ${
+                isFocusMode ? 'cosmos-btn-active' : 'cosmos-btn text-[#d4d4d4]'
+              }`}
+            >
+              {isFocusMode ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  <span>{t.viewport.exitFocus3d}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  <span className="hidden xl:inline">{t.viewport.focus3d}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleRight}
+              title={t.viewport.toggleSummary}
+              className={`hidden h-8 w-8 items-center justify-center lg:flex ${
+                rightOpen ? 'cosmos-btn text-white' : 'cosmos-btn-active'
+              }`}
+            >
+              <PanelRight className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </button>
+          </div>
         </div>
 
-        {/* Component Inspect Selector Strip */}
+        {/* Compact Component Inspect Strip (only shown in Inspect Mode) */}
         {controls.viewMode === 'inspect' && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1 border border-[#262626] bg-[#0a0a0a]/90 p-1 backdrop-blur-md">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1 self-start border border-[#262626] bg-[#0a0a0a]/90 p-1 backdrop-blur-md">
             {CATEGORIES.map((cat) => {
               const Icon = cat.icon;
               const available = hasComponent(cat.id);
@@ -80,11 +159,11 @@ export const ViewportControls: React.FC<ViewportControlsProps> = ({
                   type="button"
                   disabled={!available}
                   onClick={() => onChange({ inspectTarget: cat.id })}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`flex items-center gap-1 px-2 py-1 text-[11px] font-medium transition-colors ${
                     active
                       ? 'bg-white text-black'
                       : available
-                        ? 'text-[#d4d4d4] hover:bg-[#1a1a1a] hover:text-white'
+                        ? 'text-[#b8b8b8] hover:bg-[#1a1a1a] hover:text-white'
                         : 'cursor-not-allowed text-[#404040]'
                   }`}
                 >
@@ -93,30 +172,30 @@ export const ViewportControls: React.FC<ViewportControlsProps> = ({
                 </button>
               );
             })}
-          </div>
-        )}
-
-        {/* Active Inspection Caption */}
-        {controls.viewMode === 'inspect' && (
-          <div className="pointer-events-none inline-flex items-center gap-2 self-start border border-[#262626] bg-black/80 px-2.5 py-1 text-[11px] text-[#a3a3a3]">
-            <span className="uppercase tracking-wider text-[#737373]">{t.viewport.inspecting}</span>
-            <span className="font-medium text-white">
-              {inspectedName ?? t.viewport.notSelected}
-            </span>
+            {inspectedName && (
+              <>
+                <span className="mx-1 h-4 w-px bg-[#262626]" />
+                <span className="max-w-[200px] truncate px-1.5 text-[11px] font-medium text-white">
+                  {inspectedName}
+                </span>
+              </>
+            )}
           </div>
         )}
       </div>
 
-      {/* Bottom Interactive Controls */}
-      <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-10 flex flex-wrap items-end justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+      {/* Single Sleek Centered Bottom Dock (minimalist, unobstructed 3D stage!) */}
+      <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex justify-center">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 border border-[#262626] bg-[#080808]/90 px-1.5 py-1 shadow-2xl backdrop-blur-md">
           {controls.viewMode === 'assembly' && (
             <>
               <button
                 type="button"
                 onClick={() => onChange({ sideGlassOpen: !controls.sideGlassOpen })}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
-                  controls.sideGlassOpen ? 'cosmos-btn-active' : 'cosmos-btn'
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  controls.sideGlassOpen
+                    ? 'bg-white text-black'
+                    : 'text-[#d4d4d4] hover:bg-[#1a1a1a] hover:text-white'
                 }`}
               >
                 {controls.sideGlassOpen ? (
@@ -132,8 +211,10 @@ export const ViewportControls: React.FC<ViewportControlsProps> = ({
               <button
                 type="button"
                 onClick={() => onChange({ exploded: !controls.exploded })}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
-                  controls.exploded ? 'cosmos-btn-active' : 'cosmos-btn'
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  controls.exploded
+                    ? 'bg-white text-black'
+                    : 'text-[#d4d4d4] hover:bg-[#1a1a1a] hover:text-white'
                 }`}
               >
                 <Expand className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -145,8 +226,10 @@ export const ViewportControls: React.FC<ViewportControlsProps> = ({
           <button
             type="button"
             onClick={() => onChange({ fansSpinning: !controls.fansSpinning })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
-              controls.fansSpinning ? 'cosmos-btn-active' : 'cosmos-btn'
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              controls.fansSpinning
+                ? 'bg-white text-black'
+                : 'text-[#d4d4d4] hover:bg-[#1a1a1a] hover:text-white'
             }`}
           >
             <Fan
@@ -160,44 +243,40 @@ export const ViewportControls: React.FC<ViewportControlsProps> = ({
           <button
             type="button"
             onClick={() => onChange({ cameraResetNonce: controls.cameraResetNonce + 1 })}
-            className="cosmos-btn flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[#d4d4d4] transition-colors hover:bg-[#1a1a1a] hover:text-white"
             title={t.viewport.resetCamera}
           >
             <Compass className="h-3.5 w-3.5" strokeWidth={1.6} />
             <span className="hidden sm:inline">{t.viewport.resetCamera}</span>
           </button>
-        </div>
 
-        {/* RGB Lighting Mode Selector */}
-        <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1 border border-[#262626] bg-[#0a0a0a]/90 p-1 backdrop-blur-md">
-          <div className="flex items-center gap-1 px-2 text-[11px] text-[#737373]">
-            {controls.rgbMode === 'off' ? (
-              <SunDim className="h-3.5 w-3.5" strokeWidth={1.6} />
-            ) : (
-              <Sun className="h-3.5 w-3.5 text-white" strokeWidth={1.6} />
-            )}
-            <span className="hidden sm:inline">{t.viewport.lighting}</span>
+          <div className="mx-1 h-4 w-px bg-[#262626]" />
+
+          {/* Compact RGB Color Swatch Dots (clean visual selector instead of 7 verbose labels!) */}
+          <div className="flex items-center gap-1.5 px-1.5">
+            {RGB_SWATCHES.map((sw) => {
+              const active = controls.rgbMode === sw.key;
+              return (
+                <button
+                  key={sw.key}
+                  type="button"
+                  onClick={() => onChange({ rgbMode: sw.key })}
+                  title={`${t.viewport.lighting}: ${t.viewport.rgbModes[sw.key]}`}
+                  aria-label={t.viewport.rgbModes[sw.key]}
+                  className={`relative h-4 w-4 rounded-full transition-transform ${
+                    active
+                      ? 'scale-115 ring-2 ring-white ring-offset-2 ring-offset-black'
+                      : 'opacity-70 hover:scale-110 hover:opacity-100'
+                  }`}
+                  style={{
+                    background: sw.bg,
+                    border: sw.ring ? '1px solid #525252' : '1px solid rgba(255,255,255,0.2)',
+                  }}
+                />
+              );
+            })}
           </div>
-          {RGB_KEYS.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => onChange({ rgbMode: mode })}
-              className={`px-2 py-1 text-[11px] font-medium transition-colors ${
-                controls.rgbMode === mode
-                  ? 'bg-white text-black'
-                  : 'text-[#a3a3a3] hover:bg-[#171717] hover:text-white'
-              }`}
-            >
-              {t.viewport.rgbModes[mode]}
-            </button>
-          ))}
         </div>
-      </div>
-
-      {/* Subtle Orbit Hint */}
-      <div className="pointer-events-none absolute right-4 top-4 z-10 hidden border border-[#262626]/80 bg-black/70 px-2.5 py-1 font-mono text-[10px] tracking-wide text-[#737373] sm:block">
-        {t.viewport.orbitHint}
       </div>
     </>
   );

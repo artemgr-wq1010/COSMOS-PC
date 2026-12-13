@@ -88,11 +88,11 @@ export const StorageModel: React.FC<StorageModelProps> = ({ storage, inspectMode
           <meshPhysicalMaterial
             map={dieCastPbr.map}
             normalMap={dieCastPbr.normalMap}
-            normalScale={new THREE.Vector2(0.6, 0.6)}
+            normalScale={new THREE.Vector2(0.18, 0.18)}
             roughnessMap={dieCastPbr.roughnessMap}
-            metalness={0.64}
-            roughness={0.52}
-            clearcoat={0.14}
+            metalness={0.24}
+            roughness={0.48}
+            clearcoat={0.08}
           />
         </mesh>
 

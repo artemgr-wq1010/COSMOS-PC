@@ -159,79 +159,99 @@ export function getBrushedMetalPBR(baseColor = '#8f96a0', dark = false): PbrText
 
       for (let y = 0; y < h; y++) {
         const n = hash2(y, 1.3);
-        const wave = Math.sin(y * 0.45) * 0.35 + (n - 0.5) * 0.65;
-        const aA = Math.abs(wave) * (dark ? 0.08 : 0.11);
+        const wave = Math.sin(y * 0.28) * 0.35 + (n - 0.5) * 0.42;
+        const aA = Math.abs(wave) * (dark ? 0.045 : 0.065);
         albedo.fillStyle = wave > 0 ? `rgba(255,255,255,${aA})` : `rgba(0,0,0,${aA})`;
         albedo.fillRect(0, y, w, 1);
 
-        const hVal = Math.round(128 + wave * 44);
+        const hVal = Math.round(128 + wave * 18);
         height.fillStyle = `rgb(${hVal},${hVal},${hVal})`;
         height.fillRect(0, y, w, 1);
 
-        const rVal = Math.round((dark ? 86 : 70) - wave * 26);
+        const rVal = Math.round((dark ? 104 : 84) - wave * 14);
         rough.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
         rough.fillRect(0, y, w, 1);
       }
 
-      for (let i = 0; i < 460; i++) {
+      for (let i = 0; i < 240; i++) {
         const y = hash2(i, 4.1) * h;
         const x = hash2(i, 7.9) * w;
-        const len = 80 + hash2(i, 11.3) * 380;
+        const len = 120 + hash2(i, 11.3) * 420;
         const bright = hash2(i, 19.7) > 0.5;
-        albedo.fillStyle = bright ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.05)';
+        albedo.fillStyle = bright ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.03)';
         albedo.fillRect(x, y, len, 1.2);
-        height.fillStyle = bright ? 'rgba(220,220,220,0.32)' : 'rgba(48,48,48,0.32)';
+        height.fillStyle = bright ? 'rgba(175,175,175,0.18)' : 'rgba(85,85,85,0.18)';
         height.fillRect(x, y, len, 1.2);
       }
     },
-    { repeat: [1, 1], normalStrength: 1.6 }
+    { repeat: [1, 1], normalStrength: 0.7 }
   );
 }
 
-/** 512x512 Fine Powder-Coated Steel / Matte Shroud Grain PBR Set (Sobel NormalMap) */
+/** 512x512 Silky Smooth Anodized Satin Powder-Coat PBR Set (ZERO sparkle/glitter noise!) */
 export function getPowderCoatPBR(baseColor = '#181a1f'): PbrTextureSet {
   return getOrCreatePbr(
-    `pbr-v2-powder-${baseColor}`,
+    `pbr-v4-satin-powder-${baseColor}`,
     512,
     512,
     (albedo, height, rough, w, h) => {
       albedo.fillStyle = baseColor;
       albedo.fillRect(0, 0, w, h);
 
+      // Smooth low-frequency satin tonal gradient (no per-pixel harsh glitter!)
+      const grad = albedo.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, 'rgba(255,255,255,0.018)');
+      grad.addColorStop(0.5, 'rgba(0,0,0,0.0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.022)');
+      albedo.fillStyle = grad;
+      albedo.fillRect(0, 0, w, h);
+
+      // Gentle smooth micro-satin height & roughness using soft bilinear cell blending
       const imgH = height.createImageData(w, h);
       const imgR = rough.createImageData(w, h);
-      const imgA = albedo.getImageData(0, 0, w, h);
+      const cell = 8;
+      const gridW = Math.ceil(w / cell) + 1;
+      const gridH = Math.ceil(h / cell) + 1;
+      const grid = new Float32Array(gridW * gridH);
+      for (let gy = 0; gy < gridH; gy++) {
+        for (let gx = 0; gx < gridW; gx++) {
+          grid[gy * gridW + gx] = hash2(gx % (gridW - 1), gy % (gridH - 1)) - 0.5;
+        }
+      }
 
       for (let y = 0; y < h; y++) {
+        const gy = Math.floor(y / cell);
+        const ty = (y % cell) / cell;
+        const sy = ty * ty * (3 - 2 * ty);
         for (let x = 0; x < w; x++) {
+          const gx = Math.floor(x / cell);
+          const tx = (x % cell) / cell;
+          const sx = tx * tx * (3 - 2 * tx);
+
+          const v00 = grid[gy * gridW + gx];
+          const v10 = grid[gy * gridW + gx + 1];
+          const v01 = grid[(gy + 1) * gridW + gx];
+          const v11 = grid[(gy + 1) * gridW + gx + 1];
+          const smooth = (v00 * (1 - sx) + v10 * sx) * (1 - sy) + (v01 * (1 - sx) + v11 * sx) * sy;
+
           const idx = (y * w + x) * 4;
-          const n1 = hash2(x * 0.85, y * 0.85);
-          const n2 = hash2(Math.floor(x / 2), Math.floor(y / 2));
-          const grain = n1 * 0.55 + n2 * 0.45 - 0.5;
-
-          const dA = Math.round(grain * 9);
-          imgA.data[idx] = Math.max(0, Math.min(255, imgA.data[idx] + dA));
-          imgA.data[idx + 1] = Math.max(0, Math.min(255, imgA.data[idx + 1] + dA));
-          imgA.data[idx + 2] = Math.max(0, Math.min(255, imgA.data[idx + 2] + dA));
-
-          const b = Math.round(128 + grain * 92);
+          const b = Math.round(128 + smooth * 14);
           imgH.data[idx] = b;
           imgH.data[idx + 1] = b;
           imgH.data[idx + 2] = b;
           imgH.data[idx + 3] = 255;
 
-          const r = Math.round(124 + grain * 46);
+          const r = Math.round(142 + smooth * 10);
           imgR.data[idx] = r;
           imgR.data[idx + 1] = r;
           imgR.data[idx + 2] = r;
           imgR.data[idx + 3] = 255;
         }
       }
-      albedo.putImageData(imgA, 0, 0);
       height.putImageData(imgH, 0, 0);
       rough.putImageData(imgR, 0, 0);
     },
-    { repeat: [3, 3], normalStrength: 1.4 }
+    { repeat: [2, 2], normalStrength: 0.25 }
   );
 }
 
@@ -470,28 +490,41 @@ export function getMotherboardPcbPBR(
 export function getCpuIhsPBR(
   lines: [string, string, string],
   brand: 'AMD' | 'Intel',
-  aspectRatio = 1.0
+  aspectRatio = 1.0,
+  socket = 'AM5'
 ): PbrTextureSet {
   const h = 1024;
   const w = Math.max(700, Math.round(h * aspectRatio));
-  const key = `pbr-v3-cpu-ihs-${brand}-${lines.join('|')}-${w}x${h}`;
+  const isAm4 = socket === 'AM4';
+  const key = `pbr-v4-cpu-ihs-${brand}-${socket}-${lines.join('|')}-${w}x${h}`;
   return getOrCreatePbr(
     key,
     w,
     h,
     (albedo, height, rough, cw, ch) => {
       const grad = albedo.createLinearGradient(0, 0, cw, ch);
-      grad.addColorStop(0, '#c8ced8');
-      grad.addColorStop(0.45, '#e4e9f1');
-      grad.addColorStop(0.75, '#c2c9d4');
-      grad.addColorStop(1, '#aeb6c2');
+      if (isAm4) {
+        // Authentic AMD AM4 satin silver-champagne matte nickel IHS
+        grad.addColorStop(0, '#cfd5de');
+        grad.addColorStop(0.5, '#e2e7ef');
+        grad.addColorStop(1, '#bcc3ce');
+      } else if (brand === 'AMD') {
+        grad.addColorStop(0, '#c8ced8');
+        grad.addColorStop(0.45, '#e4e9f1');
+        grad.addColorStop(1, '#aeb6c2');
+      } else {
+        // Authentic Intel slightly cooler mirror-satin nickel IHS
+        grad.addColorStop(0, '#c2cad6');
+        grad.addColorStop(0.45, '#e6ecf5');
+        grad.addColorStop(1, '#a9b3c2');
+      }
       albedo.fillStyle = grad;
       albedo.fillRect(0, 0, cw, ch);
 
       height.fillStyle = '#848484';
       height.fillRect(0, 0, cw, ch);
 
-      rough.fillStyle = '#363636';
+      rough.fillStyle = isAm4 ? '#424242' : '#363636';
       rough.fillRect(0, 0, cw, ch);
 
       for (let y = 0; y < ch; y += 2) {
@@ -503,18 +536,20 @@ export function getCpuIhsPBR(
         height.fillRect(0, y, cw, 1.5);
       }
 
-      albedo.strokeStyle = 'rgba(72, 79, 92, 0.35)';
-      albedo.lineWidth = 10;
-      albedo.strokeRect(40, 40, cw - 80, ch - 80);
+      // Subtle bevel edge border
+      albedo.strokeStyle = isAm4 ? 'rgba(85, 92, 105, 0.28)' : 'rgba(72, 79, 92, 0.35)';
+      albedo.lineWidth = isAm4 ? 8 : 10;
+      albedo.strokeRect(36, 36, cw - 72, ch - 72);
       height.strokeStyle = '#484848';
-      height.lineWidth = 12;
-      height.strokeRect(40, 40, cw - 80, ch - 80);
+      height.lineWidth = 10;
+      height.strokeRect(36, 36, cw - 72, ch - 72);
 
+      // Pin-1 Gold Corner Alignment Triangle
       albedo.fillStyle = '#ce9f3a';
       albedo.beginPath();
-      albedo.moveTo(74, ch - 74);
-      albedo.lineTo(136, ch - 74);
-      albedo.lineTo(74, ch - 136);
+      albedo.moveTo(64, ch - 64);
+      albedo.lineTo(132, ch - 64);
+      albedo.lineTo(64, ch - 132);
       albedo.closePath();
       albedo.fill();
 
@@ -524,11 +559,13 @@ export function getCpuIhsPBR(
         sizePx: number,
         weight: number,
         family: string,
+        x: number,
         y: number,
-        color: string
+        color: string,
+        align: CanvasTextAlign = 'center'
       ) => {
         const font = `${weight} ${Math.round(sizePx * scaleTxt)}px ${family}`;
-        const maxW = cw - 150;
+        const maxW = cw - 130;
         [
           { ctx: albedo, fill: color },
           { ctx: height, fill: '#424242' },
@@ -536,24 +573,56 @@ export function getCpuIhsPBR(
         ].forEach(({ ctx, fill }) => {
           ctx.fillStyle = fill;
           ctx.font = font;
-          ctx.textAlign = 'center';
+          ctx.textAlign = align;
           ctx.textBaseline = 'middle';
-          ctx.fillText(text, cw / 2, y, maxW);
+          ctx.fillText(text, x, y, maxW);
         });
       };
 
-      laserText(lines[0], 64, 700, 'Inter, sans-serif', ch * 0.29, '#23272f');
-      laserText(lines[1], 84, 700, 'Inter, sans-serif', ch * 0.47, '#1b1f26');
-      laserText(lines[2], 42, 600, 'JetBrains Mono, monospace', ch * 0.62, '#353b46');
-      laserText(
-        brand === 'AMD' ? 'DIFFUSED IN TAIWAN | 100-000001084' : 'SRN48  X428K912  MALAY',
-        26,
-        500,
-        'JetBrains Mono, monospace',
-        ch * 0.77,
-        '#474e5c'
-      );
+      if (isAm4) {
+        // Authentic AMD AM4 Ryzen IHS Layout: Giant bold "RYZEN" across upper middle + model + AMD mark!
+        laserText('AMD', 46, 700, 'Inter, sans-serif', 110, ch * 0.14, '#242933', 'left');
+        // Signature AMD corner arrow block
+        albedo.strokeStyle = '#242933';
+        albedo.lineWidth = 8;
+        albedo.strokeRect(cw - 160, ch * 0.1, 64, 64);
 
+        laserText('RYZEN', 152, 800, 'Inter, sans-serif', cw / 2, ch * 0.37, '#1a1e26');
+        laserText(lines[1], 72, 700, 'Inter, sans-serif', cw / 2, ch * 0.56, '#232833');
+        laserText(
+          `100-000000457  ·  ${lines[2]}`,
+          30,
+          600,
+          'JetBrains Mono, monospace',
+          cw / 2,
+          ch * 0.69,
+          '#3c4352'
+        );
+        laserText(
+          'DIFFUSED IN TAIWAN · MADE IN MALAYSIA',
+          24,
+          500,
+          'JetBrains Mono, monospace',
+          cw / 2,
+          ch * 0.78,
+          '#4c5464'
+        );
+      } else {
+        laserText(lines[0], 64, 700, 'Inter, sans-serif', cw / 2, ch * 0.28, '#23272f');
+        laserText(lines[1], 84, 700, 'Inter, sans-serif', cw / 2, ch * 0.46, '#1b1f26');
+        laserText(lines[2], 42, 600, 'JetBrains Mono, monospace', cw / 2, ch * 0.61, '#353b46');
+        laserText(
+          brand === 'AMD' ? 'DIFFUSED IN TAIWAN | 100-000001084' : 'SRN48  X428K912  MALAY',
+          26,
+          500,
+          'JetBrains Mono, monospace',
+          cw / 2,
+          ch * 0.76,
+          '#474e5c'
+        );
+      }
+
+      // Authentic 2D DataMatrix Square in lower-right corner
       const mx = cw - 178;
       const my = ch - 178;
       for (let r = 0; r < 10; r++) {

@@ -35,12 +35,18 @@ export interface Translations {
     resetCamera: string;
     lighting: string;
     orbitHint: string;
+    toggleCatalog: string;
+    toggleSummary: string;
+    focus3d: string;
+    exitFocus3d: string;
     rgbModes: Record<RgbMode, string>;
   };
   catalog: {
     searchPlaceholder: string;
     compatFilter: string;
     compatTooltip: string;
+    filtersBtn: string;
+    resetFilters: string;
     brand: string;
     socket: string;
     series: string;
@@ -226,6 +232,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       resetCamera: 'Ракурс',
       lighting: 'Подсветка',
       orbitHint: '360° ВРАЩЕНИЕ · КОЛЕСО — ЗУМ',
+      toggleCatalog: 'Каталог',
+      toggleSummary: 'Сводка',
+      focus3d: 'На весь экран',
+      exitFocus3d: 'Показать панели',
       rgbModes: {
         off: 'Выкл',
         white: 'Белая',
@@ -239,6 +249,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       searchPlaceholder: 'Поиск модели...',
       compatFilter: 'Совместимость',
       compatTooltip: 'Показывать только совместимые с текущей сборкой комплектующие',
+      filtersBtn: 'Фильтры',
+      resetFilters: 'Сбросить',
       brand: 'Бренд:',
       socket: 'Сокет:',
       series: 'Линейка:',
@@ -444,6 +456,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       resetCamera: 'Camera',
       lighting: 'Lighting',
       orbitHint: '360° ORBIT · SCROLL TO ZOOM',
+      toggleCatalog: 'Catalog',
+      toggleSummary: 'Summary',
+      focus3d: 'Full 3D',
+      exitFocus3d: 'Show Panels',
       rgbModes: {
         off: 'Off',
         white: 'White',
@@ -457,6 +473,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       searchPlaceholder: 'Search model...',
       compatFilter: 'Compatible',
       compatTooltip: 'Show only components compatible with your current build',
+      filtersBtn: 'Filters',
+      resetFilters: 'Reset',
       brand: 'Brand:',
       socket: 'Socket:',
       series: 'Series:',

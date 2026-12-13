@@ -55,6 +55,7 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
   });
 
   const isItx = motherboard.formFactor === 'ITX';
+  const isEntry = motherboard.vrmTier === 'entry';
   const cpuSocketX = isItx ? -0.06 : -0.18;
   const cpuSocketY = isItx ? 0.06 : h * 0.21;
   const vrmScale =
@@ -142,19 +143,27 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
         </instancedMesh>
       )}
 
-      {/* === 2. Sculpted Beveled Rear I/O Armor Shroud & Detailed Port Stack === */}
-      <group position={[-w / 2 + 0.16, isItx ? 0.16 : h * 0.24, 0.16]}>
-        <mesh geometry={ioShroudGeo} castShadow>
-          <meshPhysicalMaterial
-            map={metalPbr.map}
-            normalMap={metalPbr.normalMap}
-            normalScale={new THREE.Vector2(0.42, 0.42)}
-            roughnessMap={metalPbr.roughnessMap}
-            metalness={0.76}
-            roughness={0.44}
-            clearcoat={0.12}
-          />
-        </mesh>
+      {/* === 2. Rear I/O: Compact Exposed Silver Port Cans on Entry Boards vs Full Armor Shroud on Mid/High === */}
+      <group position={[-w / 2 + 0.16, isItx ? 0.16 : h * 0.24, isEntry ? 0.12 : 0.16]}>
+        {isEntry ? (
+          /* Authentic Entry-Level Board: Bare Steel Port Cans without Full-Cover Plastic/Alu Shroud */
+          <mesh castShadow>
+            <boxGeometry args={[0.24, Math.min(1.06, h * (isItx ? 0.5 : 0.4)), 0.22]} />
+            <meshStandardMaterial color="#b4bcc8" metalness={0.92} roughness={0.26} />
+          </mesh>
+        ) : (
+          <mesh geometry={ioShroudGeo} castShadow>
+            <meshPhysicalMaterial
+              map={metalPbr.map}
+              normalMap={metalPbr.normalMap}
+              normalScale={new THREE.Vector2(0.42, 0.42)}
+              roughnessMap={metalPbr.roughnessMap}
+              metalness={0.76}
+              roughness={0.44}
+              clearcoat={0.12}
+            />
+          </mesh>
+        )}
         {/* 2K PBR Integrated Rear I/O Port Shield Faceplate + Real 3D Gold SMA Jacks */}
         <mesh
           position={[-0.168, 0, 0]}
@@ -332,30 +341,37 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
         </group>
       )}
 
-      {/* === 7. Beveled Brushed M.2 NVMe Heatsink Armor === */}
-      <group position={[0.02, isItx ? -h * 0.2 : -h * 0.02, 0.045]}>
-        <mesh geometry={m2HeatsinkGeo} castShadow receiveShadow>
-          <meshPhysicalMaterial
-            map={metalPbr.map}
-            normalMap={metalPbr.normalMap}
-            normalScale={new THREE.Vector2(0.6, 0.6)}
-            roughnessMap={metalPbr.roughnessMap}
-            metalness={0.9}
-            roughness={0.34}
-            clearcoat={0.2}
-          />
-        </mesh>
-        <mesh position={[0, 0, 0.03]}>
-          <boxGeometry args={[0.78, 0.028, 0.012]} />
-          <meshStandardMaterial color={motherboard.accentColor} metalness={0.94} roughness={0.2} />
-        </mesh>
-        {[-0.38, 0.38].map((sx, idx) => (
-          <mesh key={idx} position={[sx, 0, 0.031]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.018, 0.018, 0.01, 14]} />
-            <meshStandardMaterial color="#d8dee8" metalness={0.96} roughness={0.18} />
+      {/* === 7. Beveled Brushed M.2 NVMe Heatsink Armor (exposed bare M.2 slot on entry boards!) === */}
+      {!isEntry ? (
+        <group position={[0.02, isItx ? -h * 0.2 : -h * 0.02, 0.045]}>
+          <mesh geometry={m2HeatsinkGeo} castShadow receiveShadow>
+            <meshPhysicalMaterial
+              map={metalPbr.map}
+              normalMap={metalPbr.normalMap}
+              normalScale={new THREE.Vector2(0.6, 0.6)}
+              roughnessMap={metalPbr.roughnessMap}
+              metalness={0.9}
+              roughness={0.34}
+              clearcoat={0.2}
+            />
           </mesh>
-        ))}
-      </group>
+          <mesh position={[0, 0, 0.03]}>
+            <boxGeometry args={[0.78, 0.028, 0.012]} />
+            <meshStandardMaterial color={motherboard.accentColor} metalness={0.94} roughness={0.2} />
+          </mesh>
+          {[-0.38, 0.38].map((sx, idx) => (
+            <mesh key={idx} position={[sx, 0, 0.031]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.018, 0.018, 0.01, 14]} />
+              <meshStandardMaterial color="#d8dee8" metalness={0.96} roughness={0.18} />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        <mesh position={[-0.38, isItx ? -h * 0.2 : -h * 0.02, 0.035]}>
+          <boxGeometry args={[0.06, 0.22, 0.04]} />
+          <meshStandardMaterial color="#121418" metalness={0.3} roughness={0.65} />
+        </mesh>
+      )}
 
       {/* === 8. Beveled Machined Chipset Heatsink === */}
       {!isItx && (

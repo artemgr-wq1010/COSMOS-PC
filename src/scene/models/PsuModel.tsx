@@ -70,16 +70,16 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
 
   return (
     <group scale={inspectMode ? 1.55 : 1.0}>
-      {/* Beveled Powder-Coated Steel Chassis (Sobel NormalMap) */}
+      {/* Beveled Silky Satin Powder-Coated Steel Chassis (zero sparkle noise!) */}
       <mesh geometry={chassisGeo} castShadow receiveShadow>
         <meshPhysicalMaterial
           map={powderPbr.map}
           normalMap={powderPbr.normalMap}
-          normalScale={new THREE.Vector2(0.55, 0.55)}
+          normalScale={new THREE.Vector2(0.16, 0.16)}
           roughnessMap={powderPbr.roughnessMap}
-          metalness={0.6}
-          roughness={0.52}
-          clearcoat={0.14}
+          metalness={0.22}
+          roughness={0.46}
+          clearcoat={0.08}
         />
       </mesh>
 
@@ -95,14 +95,14 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
           <torusGeometry args={[Math.min(len, w) * 0.42, 0.018, 12, 40]} />
           <meshStandardMaterial color="#2a2f3a" metalness={0.82} roughness={0.32} />
         </mesh>
-        {/* Visible Spinning 7-Blade PSU Fan mounted cleanly between intake well & chrome wire guard */}
-        <group ref={fanRef} position={[0, 0.026, 0]}>
+        {/* Visible Spinning 7-Blade PSU Fan mounted cleanly flush below chrome wire guard */}
+        <group ref={fanRef} position={[0, 0.014, 0]}>
           <mesh>
-            <cylinderGeometry args={[0.15, 0.15, 0.036, 24]} />
+            <cylinderGeometry args={[0.15, 0.15, 0.022, 24]} />
             <meshStandardMaterial color="#232833" metalness={0.78} roughness={0.28} />
           </mesh>
-          <mesh position={[0, 0.02, 0]}>
-            <cylinderGeometry args={[0.105, 0.105, 0.008, 24]} />
+          <mesh position={[0, 0.012, 0]}>
+            <cylinderGeometry args={[0.105, 0.105, 0.006, 24]} />
             <meshStandardMaterial color="#b4bcc8" metalness={0.95} roughness={0.18} />
           </mesh>
           {Array.from({ length: 7 }, (_, i) => (
@@ -111,7 +111,7 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
                 geometry={bladeGeo}
                 position={[0.13, 0, 0]}
                 rotation={[Math.PI / 2, 0, 0]}
-                scale={[1, 0.65, 0.65]}
+                scale={[1, 0.42, 0.42]}
               >
                 <meshPhysicalMaterial
                   color="#2a2f3a"
@@ -123,17 +123,17 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
             </group>
           ))}
         </group>
-        {/* Concentric Chrome Wire Finger-Guard Rings + 4 Diagonal Struts */}
+        {/* Low-Profile Concentric Chrome Wire Finger-Guard Rings + 4 Diagonal Struts (never clips case shrouds!) */}
         {[0.18, 0.29, 0.4, 0.51].map((r, idx) => (
-          <mesh key={`wg-${idx}`} position={[0, 0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[r * (Math.min(len, w) / 1.38), 0.0075, 8, 36]} />
+          <mesh key={`wg-${idx}`} position={[0, 0.028, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[r * (Math.min(len, w) / 1.38), 0.0065, 8, 36]} />
             <meshStandardMaterial color="#b2bac6" metalness={0.95} roughness={0.2} />
           </mesh>
         ))}
         {[0, 1, 2, 3].map((d) => (
           <group key={`wgs-${d}`} rotation={[0, (d / 4) * Math.PI * 2 + Math.PI / 4, 0]}>
-            <mesh position={[Math.min(len, w) * 0.24, 0.052, 0]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.007, 0.007, Math.min(len, w) * 0.46, 8]} />
+            <mesh position={[Math.min(len, w) * 0.24, 0.028, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.006, 0.006, Math.min(len, w) * 0.46, 8]} />
               <meshStandardMaterial color="#b2bac6" metalness={0.95} roughness={0.2} />
             </mesh>
           </group>

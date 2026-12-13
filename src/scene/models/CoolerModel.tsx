@@ -386,11 +386,11 @@ export const CoolerModel: React.FC<CoolerModelProps> = ({
           <meshPhysicalMaterial
             map={powderPbr.map}
             normalMap={powderPbr.normalMap}
-            normalScale={new THREE.Vector2(0.5, 0.5)}
+            normalScale={new THREE.Vector2(0.16, 0.16)}
             roughnessMap={powderPbr.roughnessMap}
-            metalness={0.58}
-            roughness={0.44}
-            clearcoat={0.25}
+            metalness={0.24}
+            roughness={0.42}
+            clearcoat={0.14}
           />
         </mesh>
         {cooler.hasRgb && (
@@ -468,10 +468,10 @@ export const CoolerModel: React.FC<CoolerModelProps> = ({
           <meshStandardMaterial
             map={powderPbr.map}
             normalMap={powderPbr.normalMap}
-            normalScale={new THREE.Vector2(0.45, 0.45)}
+            normalScale={new THREE.Vector2(0.16, 0.16)}
             roughnessMap={powderPbr.roughnessMap}
-            metalness={0.62}
-            roughness={0.45}
+            metalness={0.22}
+            roughness={0.46}
           />
         </mesh>
         <mesh position={[0, -0.14, 0]} rotation={[Math.PI / 2, 0, 0]}>

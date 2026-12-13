@@ -201,7 +201,7 @@ export const PCAssembly: React.FC<PCAssemblyProps> = ({
       storageZ = 0.46;
       storageRot = [-Math.PI / 2, 0, 0];
     } else {
-      const shroudTop = isCompactCase ? 0.9 : 0.98;
+      const shroudTop = 1.01;
       storageX = D * (isCompactCase ? 0.19 : 0.14);
       storageY = -H / 2 + shroudTop + 0.055;
       storageZ = 0.1;
@@ -223,7 +223,7 @@ export const PCAssembly: React.FC<PCAssemblyProps> = ({
 
   const psuLen = psu ? psu.lengthMm / 100 : 1.4;
   const psuX = -D / 2 + psuLen / 2 + 0.12;
-  const psuY = isDualChamber ? -H / 2 + 0.98 : -H / 2 + (isCompactCase ? 0.47 : 0.51);
+  const psuY = isDualChamber ? -H / 2 + 0.98 : -H / 2 + 0.49;
   const psuZ = isDualChamber ? -W / 2 + 0.51 : 0.02;
 
   // AIO Radiator offset from CPU socket to top interior of case
@@ -264,9 +264,7 @@ export const PCAssembly: React.FC<PCAssemblyProps> = ({
     const thick = Math.max(0.36, gpu.slots * 0.19);
     const depth = Math.min(1.42, Math.max(1.06, 1.0 + (gpu.slots - 2.0) * 0.24));
     const topY = gpuY - thick * 0.46;
-    const floorY = isDualChamber
-      ? -H / 2 + 0.07
-      : -H / 2 + (isCompactCase ? 0.9 : 0.98);
+    const floorY = isDualChamber ? -H / 2 + 0.07 : -H / 2 + 1.01;
     const postH = topY - floorY;
     if (postH < 0.22) return null;
     return {
@@ -344,7 +342,7 @@ export const PCAssembly: React.FC<PCAssemblyProps> = ({
 
       const targetEnd: [number, number, number] = isDualChamber
         ? [grommetRightX, -H * 0.18, trayZ - 0.06]
-        : [0.04, -H / 2 + (isCompactCase ? 0.85 : 0.92), 0.34];
+        : [0.04, -H / 2 + 0.97, 0.34];
 
       const mid1: [number, number, number] = [pX, pY - 0.17, pZ + 0.21];
       const mid2: [number, number, number] = isDualChamber

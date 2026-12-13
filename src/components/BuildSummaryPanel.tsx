@@ -56,67 +56,45 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
           ? t.summary.bottleneckGpu(report.bottleneck.percent)
           : t.summary.bottleneckIncomplete;
 
-  const bottleneckDetail =
-    language === 'en'
-      ? report.bottleneck.status === 'incomplete'
-        ? t.summary.bottleneckIncompleteDetail
-        : report.bottleneck.status === 'balanced'
-          ? 'CPU and GPU performance are cleanly matched with minimal overhead.'
-          : report.bottleneck.status === 'cpu-bound'
-            ? 'Your CPU may cap maximum GPU output at 1080p and in esports titles.'
-            : 'Strong CPU headroom relative to the selected GPU — ideal for future GPU upgrades.'
-      : report.bottleneck.detail;
-
   return (
     <aside className="flex h-full w-full flex-col border-t border-[#262626] bg-[#050505] lg:border-l lg:border-t-0">
-      {/* Top Status Bar */}
-      <div className="border-b border-[#262626] p-3.5">
+      {/* Compact High-Clarity Top Telemetry Block */}
+      <div className="space-y-2.5 border-b border-[#262626] p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#737373]">
-            {t.summary.title}
-          </span>
-          <span className="font-mono text-[11px] text-[#a3a3a3]">{report.completionCount}/8</span>
-        </div>
-
-        {/* Compatibility Badge */}
-        <div
-          className={`mt-2.5 flex items-center gap-2 border px-2.5 py-2 text-xs ${
-            errorCount > 0
-              ? 'border-white/50 bg-[#141414] text-white'
-              : warningCount > 0
-                ? 'border-[#3a3a3a] bg-[#0e0e0e] text-[#e5e5e5]'
-                : 'border-[#262626] bg-[#0a0a0a] text-white'
-          }`}
-        >
-          {errorCount > 0 ? (
-            <AlertCircle className="h-4 w-4 shrink-0 text-white" strokeWidth={1.6} />
-          ) : warningCount > 0 ? (
-            <AlertTriangle className="h-4 w-4 shrink-0 text-[#d4d4d4]" strokeWidth={1.6} />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-white" strokeWidth={1.6} />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="font-medium leading-tight">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-white">
+            {errorCount > 0 ? (
+              <AlertCircle className="h-3.5 w-3.5 text-white" strokeWidth={1.7} />
+            ) : warningCount > 0 ? (
+              <AlertTriangle className="h-3.5 w-3.5 text-[#d4d4d4]" strokeWidth={1.7} />
+            ) : (
+              <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={1.7} />
+            )}
+            <span>
               {errorCount > 0
                 ? t.summary.errorsFound(errorCount)
                 : warningCount > 0
                   ? t.summary.compatibleWithWarnings(warningCount)
                   : t.summary.allCompatible}
-            </p>
+            </span>
           </div>
+          <span className="font-mono text-[11px] text-[#8a8a8a]">{report.completionCount}/8</span>
         </div>
 
-        {/* Power & PSU Headroom */}
-        <div className="mt-3 space-y-1.5">
+        {/* Power Draw Bar */}
+        <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="flex items-center gap-1.5 text-[#8a8a8a]">
-              <Zap className="h-3.5 w-3.5" strokeWidth={1.6} />
-              {t.summary.powerDraw}
+            <span className="flex items-center gap-1 text-[#8a8a8a]">
+              <Zap className="h-3 w-3" strokeWidth={1.7} />
+              {report.estimatedWattageW}
+              {psuWattage > 0 ? ` / ${psuWattage}` : ''} {t.header.wattUnit}
             </span>
-            <span className="font-mono text-white">
-              {report.estimatedWattageW} {t.header.wattUnit}
-              {psuWattage > 0 ? ` / ${psuWattage} ${t.header.wattUnit}` : ''}
-            </span>
+            {report.psuHeadroomPercent !== null && (
+              <span className="font-mono text-[10px] text-[#8a8a8a]">
+                {report.psuHeadroomPercent >= 0
+                  ? t.summary.headroom(report.psuHeadroomPercent)
+                  : t.summary.overload}
+              </span>
+            )}
           </div>
           <div className="h-1 w-full bg-[#1a1a1a]">
             <div
@@ -124,39 +102,21 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
               style={{ width: `${psuWattage > 0 ? loadRatio : 0}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[10px] text-[#737373]">
-            <span>
-              {t.summary.recommendedPsu} {report.recommendedPsuW} {t.header.wattUnit}
-            </span>
-            {report.psuHeadroomPercent !== null && (
-              <span className="font-mono">
-                {report.psuHeadroomPercent >= 0
-                  ? t.summary.headroom(report.psuHeadroomPercent)
-                  : t.summary.overload}
-              </span>
-            )}
-          </div>
         </div>
 
-        {/* CPU + GPU Balance */}
-        <div className="mt-3 border-t border-[#1c1c1c] pt-2.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="flex items-center gap-1.5 text-[#8a8a8a]">
-              <Gauge className="h-3.5 w-3.5" strokeWidth={1.6} />
-              {t.summary.cpuGpuBalance}
-            </span>
-            <span className="font-medium text-white">{bottleneckLabel}</span>
-          </div>
-          <p className="mt-1 text-[11px] leading-snug text-[#737373]">{bottleneckDetail}</p>
+        {/* Compact 1-Line CPU + GPU Balance */}
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="flex shrink-0 items-center gap-1 text-[#737373]">
+            <Gauge className="h-3 w-3" strokeWidth={1.7} />
+            <span>CPU/GPU</span>
+          </span>
+          <span className="truncate font-medium text-[#e5e5e5]">{bottleneckLabel}</span>
         </div>
       </div>
 
-      {/* Scrollable Component List & Issues */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-3.5">
+      {/* Clean 8-Slot Build List + Compatibility Notes */}
+      <div className="flex-1 space-y-3 overflow-y-auto p-2.5">
         <div className="space-y-1">
-          <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#737373]">
-            {t.summary.systemParts}
-          </div>
           {CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const selectedName = getSelectedName(build, cat.id, language);
@@ -165,10 +125,10 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
             return (
               <div
                 key={cat.id}
-                className={`group flex items-center gap-2 border px-2.5 py-2 transition-colors ${
+                className={`group flex items-center gap-1.5 border px-2 py-1.5 transition-colors ${
                   isActive
-                    ? 'border-white/70 bg-[#121212]'
-                    : 'border-[#1f1f1f] bg-[#0a0a0a] hover:border-[#333333]'
+                    ? 'border-white/75 bg-[#121212]'
+                    : 'border-[#1d1d1d] bg-[#0a0a0a] hover:border-[#333333]'
                 }`}
               >
                 <button
@@ -177,16 +137,16 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
                   <Icon
-                    className={`h-3.5 w-3.5 shrink-0 ${selectedName ? 'text-white' : 'text-[#525252]'}`}
+                    className={`h-3.5 w-3.5 shrink-0 ${selectedName ? 'text-white' : 'text-[#4a4a4a]'}`}
                     strokeWidth={1.6}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] uppercase tracking-wider text-[#737373]">
+                    <div className="text-[9px] uppercase tracking-wider text-[#666666]">
                       {catMeta.shortLabel}
                     </div>
                     <div
-                      className={`truncate text-xs ${
-                        selectedName ? 'font-medium text-white' : 'text-[#525252]'
+                      className={`truncate text-[11px] leading-tight ${
+                        selectedName ? 'font-medium text-white' : 'text-[#4a4a4a]'
                       }`}
                     >
                       {selectedName ?? t.summary.notSelected}
@@ -195,14 +155,14 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                 </button>
 
                 {selectedName && (
-                  <div className="flex items-center gap-0.5">
+                  <div className="flex items-center">
                     <button
                       type="button"
                       onClick={() => onInspectCategory(cat.id)}
-                      className="p-1 text-[#737373] transition-colors hover:text-white"
+                      className="p-1 text-[#666666] transition-colors hover:text-white"
                       title={t.summary.inspectPartTooltip(catMeta.label)}
                     >
-                      <Eye className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      <Eye className="h-3 w-3" strokeWidth={1.7} />
                     </button>
                     <button
                       type="button"
@@ -210,7 +170,7 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                       className="p-1 text-[#525252] transition-colors hover:text-white"
                       title={t.summary.removePartTooltip}
                     >
-                      <X className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      <X className="h-3 w-3" strokeWidth={1.7} />
                     </button>
                   </div>
                 )}
@@ -221,14 +181,14 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
 
         {/* Compatibility Issues Log */}
         {report.issues.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 border-t border-[#1e1e1e] pt-2.5">
             <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#737373]">
               {t.summary.diagnostics}
             </div>
             {report.issues.map((issue) => (
               <div
                 key={issue.id}
-                className={`border p-2.5 text-[11px] leading-relaxed ${
+                className={`border p-2 text-[11px] leading-snug ${
                   issue.severity === 'error'
                     ? 'border-white/60 bg-[#141414] text-white'
                     : issue.severity === 'warning'
@@ -236,17 +196,17 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                       : 'border-[#242424] bg-[#080808] text-[#9a9a9a]'
                 }`}
               >
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-1.5">
                   {issue.severity === 'error' ? (
-                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white" strokeWidth={1.6} />
+                    <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-white" strokeWidth={1.6} />
                   ) : issue.severity === 'warning' ? (
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4d4d4]" strokeWidth={1.6} />
+                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-[#d4d4d4]" strokeWidth={1.6} />
                   ) : (
-                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#737373]" strokeWidth={1.6} />
+                    <Info className="mt-0.5 h-3 w-3 shrink-0 text-[#737373]" strokeWidth={1.6} />
                   )}
                   <div>
                     <div className="font-medium text-white">{issue.title}</div>
-                    <div className="mt-0.5 text-[#8a8a8a]">{issue.description}</div>
+                    <div className="mt-0.5 text-[10px] text-[#8a8a8a]">{issue.description}</div>
                   </div>
                 </div>
               </div>
@@ -255,13 +215,13 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
         )}
       </div>
 
-      {/* Bottom Action */}
-      <div className="border-t border-[#262626] p-3.5">
+      {/* Bottom FPS CTA */}
+      <div className="border-t border-[#262626] p-2.5">
         <button
           type="button"
           onClick={onGoToFps}
           disabled={!build.cpu || !build.gpu}
-          className="cosmos-btn-active flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-35"
+          className="cosmos-btn-active flex w-full items-center justify-center gap-2 py-2 text-xs font-semibold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-35"
         >
           <span>{t.summary.goToFps}</span>
         </button>

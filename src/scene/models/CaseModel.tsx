@@ -125,6 +125,18 @@ export const CaseModel: React.FC<CaseModelProps> = ({
   // Strictly disjoint inner vertical span between Bottom Floor and Top Frame (ZERO Z-fighting!)
   const innerH = H - 2 * t - 0.006;
 
+  // Detect Snow White / Chalk White cases so interior tray & fans match the white finish!
+  const isLightCase = useMemo(() => {
+    const hex = pcCase.primaryColor.replace('#', '');
+    const r = parseInt(hex.slice(0, 2), 16) || 0;
+    const g = parseInt(hex.slice(2, 4), 16) || 0;
+    const b = parseInt(hex.slice(4, 6), 16) || 0;
+    return (r + g + b) / 3 > 155;
+  }, [pcCase.primaryColor]);
+  const trayColor = isLightCase ? '#d6dce6' : '#14161b';
+  const fanFrameColor = isLightCase ? '#d8dde6' : '#15181e';
+  const fanBladeColor = isLightCase ? '#c3cad6' : '#282d37';
+
   const hyteScreenH = innerH - 0.22;
   const hyteScreenW = 0.84;
 
@@ -214,10 +226,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
         <meshStandardMaterial
           map={chassisPbr.map}
           normalMap={chassisPbr.normalMap}
-          normalScale={new THREE.Vector2(0.5, 0.5)}
+          normalScale={new THREE.Vector2(0.18, 0.18)}
           roughnessMap={chassisPbr.roughnessMap}
-          metalness={0.6}
-          roughness={0.54}
+          metalness={0.2}
+          roughness={0.48}
         />
       </mesh>
       {/* Internal bottom magnetic dust filter rail */}
@@ -258,10 +270,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <meshStandardMaterial
             map={chassisPbr.map}
             normalMap={chassisPbr.normalMap}
-            normalScale={new THREE.Vector2(0.45, 0.45)}
+            normalScale={new THREE.Vector2(0.16, 0.16)}
             roughnessMap={chassisPbr.roughnessMap}
-            metalness={0.62}
-            roughness={0.48}
+            metalness={0.2}
+            roughness={0.46}
           />
         </mesh>
         <mesh position={[0, 0, W / 2 - 0.14]} castShadow receiveShadow>
@@ -269,10 +281,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <meshStandardMaterial
             map={chassisPbr.map}
             normalMap={chassisPbr.normalMap}
-            normalScale={new THREE.Vector2(0.45, 0.45)}
+            normalScale={new THREE.Vector2(0.16, 0.16)}
             roughnessMap={chassisPbr.roughnessMap}
-            metalness={0.62}
-            roughness={0.48}
+            metalness={0.2}
+            roughness={0.46}
           />
         </mesh>
         {/* Strictly shortened rear & front cross-rails between the two longitudinal rails (zero overlap!) */}
@@ -281,10 +293,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <meshStandardMaterial
             map={chassisPbr.map}
             normalMap={chassisPbr.normalMap}
-            normalScale={new THREE.Vector2(0.45, 0.45)}
+            normalScale={new THREE.Vector2(0.16, 0.16)}
             roughnessMap={chassisPbr.roughnessMap}
-            metalness={0.62}
-            roughness={0.48}
+            metalness={0.2}
+            roughness={0.46}
           />
         </mesh>
         <mesh position={[D / 2 - 0.14, 0, 0]}>
@@ -292,10 +304,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <meshStandardMaterial
             map={chassisPbr.map}
             normalMap={chassisPbr.normalMap}
-            normalScale={new THREE.Vector2(0.45, 0.45)}
+            normalScale={new THREE.Vector2(0.16, 0.16)}
             roughnessMap={chassisPbr.roughnessMap}
-            metalness={0.62}
-            roughness={0.48}
+            metalness={0.2}
+            roughness={0.46}
           />
         </mesh>
         {/* Recessed top magnetic mesh filter */}
@@ -361,10 +373,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <meshStandardMaterial
             map={chassisPbr.map}
             normalMap={chassisPbr.normalMap}
-            normalScale={new THREE.Vector2(0.48, 0.48)}
+            normalScale={new THREE.Vector2(0.18, 0.18)}
             roughnessMap={chassisPbr.roughnessMap}
-            metalness={0.6}
-            roughness={0.54}
+            metalness={0.2}
+            roughness={0.48}
           />
         </mesh>
 
@@ -456,7 +468,7 @@ export const CaseModel: React.FC<CaseModelProps> = ({
         <boxGeometry
           args={[trayWidth, isDualChamber ? innerH - 0.04 : innerH - 0.24, 0.042]}
         />
-        <meshStandardMaterial color="#14161b" metalness={0.52} roughness={0.5} />
+        <meshStandardMaterial color={trayColor} metalness={isLightCase ? 0.28 : 0.52} roughness={0.48} />
       </mesh>
 
       {/* Motherboard Tray Stamped CPU Backplate Maintenance Cutout Frame */}
@@ -512,10 +524,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           <meshStandardMaterial
             map={chassisPbr.map}
             normalMap={chassisPbr.normalMap}
-            normalScale={new THREE.Vector2(0.45, 0.45)}
+            normalScale={new THREE.Vector2(0.16, 0.16)}
             roughnessMap={chassisPbr.roughnessMap}
-            metalness={0.62}
-            roughness={0.52}
+            metalness={0.2}
+            roughness={0.48}
           />
         </mesh>
 
@@ -681,22 +693,24 @@ export const CaseModel: React.FC<CaseModelProps> = ({
           rotation={[0, Math.PI / 2, 0]}
           spinning={fansSpinning}
           rgbMode={rgbMode}
+          frameColor={fanFrameColor}
+          bladeColor={fanBladeColor}
           phase={0.1}
         />
       </group>
 
-      {/* === 6. PSU Shroud with Rubber GPU Cable Pass-Through Grommet (Classic / Wood / Mini) === */}
+      {/* === 6. PSU Shroud with Rubber GPU Cable Pass-Through Grommet (Generous Clearance above PSU Wire Grille!) === */}
       {!isDualChamber && (
-        <group position={[-0.24, -H / 2 + (isCompactCase ? 0.45 : 0.52), 0]}>
+        <group position={[-0.24, -H / 2 + 0.56, 0]}>
           <mesh position={[0, 0.44, 0]} receiveShadow>
             <boxGeometry args={[D - 0.62, 0.04, W - 0.16]} />
             <meshStandardMaterial
               map={chassisPbr.map}
               normalMap={chassisPbr.normalMap}
-              normalScale={new THREE.Vector2(0.45, 0.45)}
+              normalScale={new THREE.Vector2(0.16, 0.16)}
               roughnessMap={chassisPbr.roughnessMap}
-              metalness={0.58}
-              roughness={0.5}
+              metalness={0.2}
+              roughness={0.48}
             />
           </mesh>
           {/* Perforated ventilation slots across PSU shroud top */}
@@ -707,19 +721,19 @@ export const CaseModel: React.FC<CaseModelProps> = ({
               normalMap={meshPbr.normalMap}
               normalScale={new THREE.Vector2(0.75, 0.75)}
               roughnessMap={meshPbr.roughnessMap}
-              metalness={0.68}
+              metalness={0.5}
               roughness={0.52}
             />
           </mesh>
-          <mesh position={[D * 0.16, 0, W / 2 - 0.1]}>
-            <boxGeometry args={[D * 0.52, isCompactCase ? 0.8 : 0.88, 0.04]} />
+          <mesh position={[D * 0.16, -0.02, W / 2 - 0.1]}>
+            <boxGeometry args={[D * 0.52, isCompactCase ? 0.88 : 0.92, 0.04]} />
             <meshStandardMaterial
               map={chassisPbr.map}
               normalMap={chassisPbr.normalMap}
-              normalScale={new THREE.Vector2(0.45, 0.45)}
+              normalScale={new THREE.Vector2(0.16, 0.16)}
               roughnessMap={chassisPbr.roughnessMap}
-              metalness={0.58}
-              roughness={0.5}
+              metalness={0.2}
+              roughness={0.48}
             />
           </mesh>
           {/* Rubber cable pass-through grommet on top of PSU shroud for GPU power cable */}
@@ -783,6 +797,8 @@ export const CaseModel: React.FC<CaseModelProps> = ({
                 rotation={[0, -Math.PI / 2, 0]}
                 spinning={fansSpinning}
                 rgbMode={rgbMode}
+                frameColor={fanFrameColor}
+                bladeColor={fanBladeColor}
                 phase={0.3 + i * 0.18}
               />
             );
@@ -823,6 +839,8 @@ export const CaseModel: React.FC<CaseModelProps> = ({
                 rotation={[0, -Math.PI / 2, 0]}
                 spinning={fansSpinning}
                 rgbMode={rgbMode}
+                frameColor={fanFrameColor}
+                bladeColor={fanBladeColor}
                 phase={0.25 + i * 0.16}
               />
             );
@@ -838,10 +856,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
             <meshStandardMaterial
               map={chassisPbr.map}
               normalMap={chassisPbr.normalMap}
-              normalScale={new THREE.Vector2(0.45, 0.45)}
+              normalScale={new THREE.Vector2(0.16, 0.16)}
               roughnessMap={chassisPbr.roughnessMap}
-              metalness={0.6}
-              roughness={0.52}
+              metalness={0.2}
+              roughness={0.48}
             />
           </mesh>
           {/* Dark crystal-clear smoked front glass (zero milky haze!) */}
@@ -871,6 +889,8 @@ export const CaseModel: React.FC<CaseModelProps> = ({
               rotation={[0, 0, 0]}
               spinning={fansSpinning}
               rgbMode={rgbMode}
+              frameColor={fanFrameColor}
+              bladeColor={fanBladeColor}
               phase={0.3 + i * 0.15}
             />
           ))}
@@ -885,10 +905,10 @@ export const CaseModel: React.FC<CaseModelProps> = ({
             <meshStandardMaterial
               map={chassisPbr.map}
               normalMap={chassisPbr.normalMap}
-              normalScale={new THREE.Vector2(0.45, 0.45)}
+              normalScale={new THREE.Vector2(0.16, 0.16)}
               roughnessMap={chassisPbr.roughnessMap}
-              metalness={0.6}
-              roughness={0.52}
+              metalness={0.2}
+              roughness={0.48}
             />
           </mesh>
           {/* Dark smoked front glass pane */}
@@ -938,6 +958,8 @@ export const CaseModel: React.FC<CaseModelProps> = ({
               rotation={[0, 0, 0]}
               spinning={fansSpinning}
               rgbMode={rgbMode}
+              frameColor={fanFrameColor}
+              bladeColor={fanBladeColor}
               phase={0.25 + i * 0.15}
             />
           ))}
