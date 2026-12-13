@@ -1611,6 +1611,7 @@ export function getRearFanGrilleAlphaTexture(): THREE.CanvasTexture {
 
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000000';
     for (let row = -18; row <= 18; row++) {
       for (let col = -18; col <= 18; col++) {
         const hx = cx + col * dx + (row % 2 === 0 ? 0 : dx * 0.5);

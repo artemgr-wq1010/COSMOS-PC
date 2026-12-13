@@ -180,9 +180,9 @@ export const CaseModel: React.FC<CaseModelProps> = ({
     [innerH, W]
   );
 
-  // Rear panel strict non-overlapping Z bounds (starts strictly in front of Back Cover -W/2 + t)
-  const rearWallWidthZ = W - t - 0.008;
-  const rearWallCenterZ = t / 2 + 0.002;
+  // Rear panel strict non-overlapping Z bounds (flush against Back Cover interior face -> zero light leak, zero Z-fighting!)
+  const rearWallWidthZ = W - t - 0.002;
+  const rearWallCenterZ = t / 2;
 
   // True extruded Rear Steel Wall with REAL circular fan cutout punched straight through X!
   const rearWallCutoutGeo = useMemo(
