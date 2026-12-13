@@ -188,60 +188,55 @@ export function getBrushedMetalPBR(baseColor = '#8f96a0', dark = false): PbrText
   );
 }
 
-/** 512x512 Silky Smooth Anodized Satin Powder-Coat PBR Set (ZERO sparkle/glitter noise!) */
+/** 512x512 100% Seamless Silky Anodized Satin Powder-Coat PBR Set (ZERO tile seams, ZERO glitter!) */
 export function getPowderCoatPBR(baseColor = '#181a1f'): PbrTextureSet {
   return getOrCreatePbr(
-    `pbr-v4-satin-powder-${baseColor}`,
+    `pbr-v5-seamless-satin-${baseColor}`,
     512,
     512,
     (albedo, height, rough, w, h) => {
+      // Strictly uniform seamless base color (ZERO non-tiling gradients -> zero tile borders!)
       albedo.fillStyle = baseColor;
       albedo.fillRect(0, 0, w, h);
 
-      // Smooth low-frequency satin tonal gradient (no per-pixel harsh glitter!)
-      const grad = albedo.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, 'rgba(255,255,255,0.018)');
-      grad.addColorStop(0.5, 'rgba(0,0,0,0.0)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.022)');
-      albedo.fillStyle = grad;
-      albedo.fillRect(0, 0, w, h);
-
-      // Gentle smooth micro-satin height & roughness using soft bilinear cell blending
+      // Mathematically periodic toroidal smooth satin micro-height & roughness
       const imgH = height.createImageData(w, h);
       const imgR = rough.createImageData(w, h);
-      const cell = 8;
-      const gridW = Math.ceil(w / cell) + 1;
-      const gridH = Math.ceil(h / cell) + 1;
-      const grid = new Float32Array(gridW * gridH);
-      for (let gy = 0; gy < gridH; gy++) {
-        for (let gx = 0; gx < gridW; gx++) {
-          grid[gy * gridW + gx] = hash2(gx % (gridW - 1), gy % (gridH - 1)) - 0.5;
+      const cell = 16;
+      const cellsX = w / cell;
+      const cellsY = h / cell;
+      const grid = new Float32Array(cellsX * cellsY);
+      for (let gy = 0; gy < cellsY; gy++) {
+        for (let gx = 0; gx < cellsX; gx++) {
+          grid[gy * cellsX + gx] = hash2(gx, gy) - 0.5;
         }
       }
 
       for (let y = 0; y < h; y++) {
-        const gy = Math.floor(y / cell);
+        const gy0 = Math.floor(y / cell) % cellsY;
+        const gy1 = (gy0 + 1) % cellsY;
         const ty = (y % cell) / cell;
         const sy = ty * ty * (3 - 2 * ty);
         for (let x = 0; x < w; x++) {
-          const gx = Math.floor(x / cell);
+          const gx0 = Math.floor(x / cell) % cellsX;
+          const gx1 = (gx0 + 1) % cellsX;
           const tx = (x % cell) / cell;
           const sx = tx * tx * (3 - 2 * tx);
 
-          const v00 = grid[gy * gridW + gx];
-          const v10 = grid[gy * gridW + gx + 1];
-          const v01 = grid[(gy + 1) * gridW + gx];
-          const v11 = grid[(gy + 1) * gridW + gx + 1];
+          const v00 = grid[gy0 * cellsX + gx0];
+          const v10 = grid[gy0 * cellsX + gx1];
+          const v01 = grid[gy1 * cellsX + gx0];
+          const v11 = grid[gy1 * cellsX + gx1];
           const smooth = (v00 * (1 - sx) + v10 * sx) * (1 - sy) + (v01 * (1 - sx) + v11 * sx) * sy;
 
           const idx = (y * w + x) * 4;
-          const b = Math.round(128 + smooth * 14);
+          const b = Math.round(128 + smooth * 10);
           imgH.data[idx] = b;
           imgH.data[idx + 1] = b;
           imgH.data[idx + 2] = b;
           imgH.data[idx + 3] = 255;
 
-          const r = Math.round(142 + smooth * 10);
+          const r = Math.round(140 + smooth * 8);
           imgR.data[idx] = r;
           imgR.data[idx + 1] = r;
           imgR.data[idx + 2] = r;
@@ -251,7 +246,7 @@ export function getPowderCoatPBR(baseColor = '#181a1f'): PbrTextureSet {
       height.putImageData(imgH, 0, 0);
       rough.putImageData(imgR, 0, 0);
     },
-    { repeat: [2, 2], normalStrength: 0.25 }
+    { repeat: [2, 2], normalStrength: 0.2 }
   );
 }
 

@@ -202,9 +202,11 @@ export const PCAssembly: React.FC<PCAssemblyProps> = ({
       storageRot = [-Math.PI / 2, 0, 0];
     } else {
       const shroudTop = 1.01;
-      storageX = D * (isCompactCase ? 0.19 : 0.14);
+      // Mount 2.5" SSD sled cleanly near front-right of PSU shroud (clear of GPU cable grommet & anti-sag pillar)
+      const shroudRightEdge = -0.24 + (D - 0.62) / 2;
+      storageX = Math.max(0.28, shroudRightEdge - 0.64);
       storageY = -H / 2 + shroudTop + 0.055;
-      storageZ = 0.1;
+      storageZ = 0.08;
       storageRot = [-Math.PI / 2, 0, 0];
     }
   } else if (storage?.formFactor === '3.5-inch') {
@@ -267,13 +269,31 @@ export const PCAssembly: React.FC<PCAssemblyProps> = ({
     const floorY = isDualChamber ? -H / 2 + 0.07 : -H / 2 + 1.01;
     const postH = topY - floorY;
     if (postH < 0.22) return null;
+    let px = Math.min(D / 2 - 0.55, gpuX + len - 0.24);
+    const pz = gpuZ + depth * 0.36;
+    // Never stand on or clip a 2.5" SATA SSD mounted on the PSU shroud / floor sled!
+    if (storage?.formFactor === '2.5-inch') {
+      const ssdHalfX = 0.62;
+      const ssdHalfZ = 0.48;
+      if (Math.abs(px - storageX) < ssdHalfX && Math.abs(pz - storageZ) < ssdHalfZ) {
+        const leftCandidate = storageX - ssdHalfX - 0.04;
+        const rightCandidate = storageX + ssdHalfX + 0.04;
+        if (leftCandidate >= gpuX + 0.55) {
+          px = leftCandidate;
+        } else if (rightCandidate <= gpuX + len - 0.12 && rightCandidate <= D / 2 - 0.45) {
+          px = rightCandidate;
+        } else {
+          return null;
+        }
+      }
+    }
     return {
-      x: Math.min(D / 2 - 0.55, gpuX + len - 0.26),
+      x: px,
       y: floorY + postH / 2,
-      z: gpuZ + depth * 0.36,
+      z: pz,
       h: postH,
     };
-  }, [gpu, pcCase, gpuX, gpuY, gpuZ, isDualChamber, isCompactCase, H, D]);
+  }, [gpu, pcCase, gpuX, gpuY, gpuZ, isDualChamber, H, D, storage, storageX, storageZ]);
 
   // ==================== FULL REALISTIC INTERNAL PC WIRING HARNESS ====================
   const wiring = useMemo(() => {

@@ -267,6 +267,13 @@ export function getRearWallWithFanCutoutGeometry(
     bevelEnabled: false,
     curveSegments: 32,
   });
+  // Normalize UVs strictly to [0..1] across widthZ x heightY so satin steel grain matches all other panels 1:1
+  const uv = geo.attributes.uv;
+  const pos = geo.attributes.position;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (pos.getX(i) + hw) / widthZ, (pos.getY(i) + hh) / heightY);
+  }
+  uv.needsUpdate = true;
   geo.translate(0, 0, -thicknessX / 2);
   geo.rotateY(Math.PI / 2);
   geo.computeVertexNormals();
