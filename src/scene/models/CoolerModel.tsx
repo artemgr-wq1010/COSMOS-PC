@@ -7,13 +7,14 @@ import {
   getAioLcdTexture,
   getBraidedCablePBR,
   getBrushedMetalPBR,
+  getHoneycombMeshPBR,
   getPowderCoatPBR,
 } from '../textures';
 import {
   createTowerHeatpipeGeometry,
   getRoundedBoxGeometry,
-  getSweptFanBladeGeometry,
 } from './geometryUtils';
+import { RealisticFan } from './RealisticFan';
 import { updateRgbMaterial } from './rgbUtils';
 
 interface CoolerModelProps {
@@ -35,6 +36,7 @@ const TowerFan: React.FC<{
   bladeColor: string;
   rgbMode: RgbMode;
   hasRgb: boolean;
+  phase?: number;
 }> = ({
   size,
   position,
@@ -44,67 +46,22 @@ const TowerFan: React.FC<{
   bladeColor,
   rgbMode,
   hasRgb,
-}) => {
-  const rotorRef = useRef<THREE.Group>(null);
-  const rgbMatRef = useRef<THREE.MeshStandardMaterial>(null);
-
-  const radius = size * 0.44;
-  const frameGeo = useMemo(() => getRoundedBoxGeometry(size, size, 0.22, 0.035, 3), [size]);
-  const bladeGeo = useMemo(() => getSweptFanBladeGeometry(radius), [radius]);
-
-  useFrame((state, delta) => {
-    if (spinning && rotorRef.current) {
-      rotorRef.current.rotation.z -= delta * 11;
-    }
-    if (hasRgb && rgbMatRef.current) {
-      updateRgbMaterial(rgbMatRef.current, rgbMode, state.clock.elapsedTime, 0.4, 1.9);
-    }
-  });
-
-  const blades = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-
-  return (
-    <group position={position} rotation={rotation}>
-      {/* Beveled outer fan housing */}
-      <mesh geometry={frameGeo} castShadow>
-        <meshStandardMaterial color={frameColor} metalness={0.28} roughness={0.5} />
-      </mesh>
-      {/* Inner fan shroud bore */}
-      <mesh position={[0, 0, 0.002]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[radius, radius, 0.225, 32]} />
-        <meshStandardMaterial color="#090a0d" metalness={0.2} roughness={0.82} />
-      </mesh>
-      {hasRgb && (
-        <mesh position={[0, 0, 0.115]}>
-          <torusGeometry args={[radius * 0.96, 0.018, 12, 40]} />
-          <meshStandardMaterial
-            ref={rgbMatRef}
-            color="#ffffff"
-            emissive="#ffffff"
-            emissiveIntensity={rgbMode === 'off' ? 0 : 1.7}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
-      <group ref={rotorRef} position={[0, 0, 0.02]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[radius * 0.28, radius * 0.28, 0.16, 24]} />
-          <meshStandardMaterial color={bladeColor} metalness={0.38} roughness={0.42} />
-        </mesh>
-        {blades.map((b) => {
-          const ang = (b / blades.length) * Math.PI * 2;
-          return (
-            <group key={b} rotation={[0, 0, ang]}>
-              <mesh geometry={bladeGeo} position={[radius * 0.22, 0, 0]}>
-                <meshStandardMaterial color={bladeColor} metalness={0.28} roughness={0.44} />
-              </mesh>
-            </group>
-          );
-        })}
-      </group>
-    </group>
-  );
-};
+  phase = 0.35,
+}) => (
+  <RealisticFan
+    size={size}
+    depth={0.22}
+    position={position}
+    rotation={rotation}
+    spinning={spinning}
+    frameColor={frameColor}
+    bladeColor={bladeColor}
+    rgbMode={rgbMode}
+    hasRgb={hasRgb}
+    phase={phase}
+    speed={11}
+  />
+);
 
 /** Single-draw-call dense instanced fin stack for air towers */
 const InstancedFinTower: React.FC<{
@@ -182,6 +139,7 @@ export const CoolerModel: React.FC<CoolerModelProps> = ({
   const brushedPbr = useMemo(() => getBrushedMetalPBR('#9aa1ad', false), []);
   const powderPbr = useMemo(() => getPowderCoatPBR('#15171c'), []);
   const braidPbr = useMemo(() => getBraidedCablePBR('#16181e'), []);
+  const radFinPbr = useMemo(() => getHoneycombMeshPBR(true), []);
   const lcdTex = useMemo(
     () => getAioLcdTexture(cpuName, 44, temperatureUnit, !isAio),
     [cpuName, temperatureUnit, isAio]
@@ -398,6 +356,31 @@ export const CoolerModel: React.FC<CoolerModelProps> = ({
           <boxGeometry args={[0.52, 0.52, 0.07]} />
           <meshStandardMaterial color="#d27848" metalness={0.95} roughness={0.18} />
         </mesh>
+        {/* 4 Corner Spring-Loaded Stainless Thumbscrews on CPU Retention Bracket */}
+        {[
+          [-0.29, -0.29],
+          [0.29, -0.29],
+          [-0.29, 0.29],
+          [0.29, 0.29],
+        ].map(([sx, sy], i) => (
+          <group key={i} position={[sx, sy, 0.08]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.034, 0.034, 0.09, 14]} />
+              <meshStandardMaterial color="#b9c2cf" metalness={0.95} roughness={0.2} />
+            </mesh>
+            <mesh position={[0, 0, 0.048]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.044, 0.044, 0.022, 16]} />
+              <meshStandardMaterial color="#cfd7e4" metalness={0.96} roughness={0.16} />
+            </mesh>
+          </group>
+        ))}
+        {/* Dual Knurled Nickel-Plated 90-Degree Hose Swivel Fittings */}
+        {[-0.06, 0.08].map((fy, i) => (
+          <mesh key={`fit-${i}`} position={[0.29, fy, 0.26]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.06, 0.06, 0.12, 18]} />
+            <meshStandardMaterial color="#9ea7b6" metalness={0.94} roughness={0.22} />
+          </mesh>
+        ))}
         <mesh position={[0, 0, 0.24]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.34, 0.36, 0.36, 44]} />
           <meshPhysicalMaterial
@@ -491,10 +474,27 @@ export const CoolerModel: React.FC<CoolerModelProps> = ({
             roughness={0.45}
           />
         </mesh>
-        <mesh position={[0, -0.14, 0]}>
-          <boxGeometry args={[radLen - 0.16, 0.02, 1.12]} />
-          <meshStandardMaterial color="#2c3038" metalness={0.8} roughness={0.4} />
+        <mesh position={[0, -0.14, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[radLen - 0.16, 1.12]} />
+          <meshStandardMaterial
+            map={radFinPbr.map}
+            normalMap={radFinPbr.normalMap}
+            normalScale={new THREE.Vector2(0.85, 0.85)}
+            roughnessMap={radFinPbr.roughnessMap}
+            metalness={0.78}
+            roughness={0.44}
+          />
         </mesh>
+        {/* Radiator Hose Compression Collars */}
+        {[
+          [radLen * 0.42, -0.14, -0.08],
+          [radLen * 0.42 - 0.12, -0.14, 0.04],
+        ].map(([fx, fy, fz], i) => (
+          <mesh key={`rfit-${i}`} position={[fx, fy, fz]}>
+            <cylinderGeometry args={[0.058, 0.058, 0.09, 18]} />
+            <meshStandardMaterial color="#9ea7b6" metalness={0.94} roughness={0.22} />
+          </mesh>
+        ))}
 
         {Array.from({ length: radFanCount }, (_, i) => {
           const fx = (i - (radFanCount - 1) / 2) * (radFanSize + 0.02);
@@ -506,9 +506,10 @@ export const CoolerModel: React.FC<CoolerModelProps> = ({
               rotation={[Math.PI / 2, 0, 0]}
               spinning={fansSpinning}
               frameColor="#16181d"
-              bladeColor="#22262e"
+              bladeColor="#2a2f3a"
               rgbMode={rgbMode}
               hasRgb={cooler.hasRgb}
+              phase={0.15 + i * 0.16}
             />
           );
         })}

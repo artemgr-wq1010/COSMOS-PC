@@ -83,29 +83,72 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
         />
       </mesh>
 
-      {/* Top Fan Intake Grille (1K Sobel NormalMap Honeycomb) + Sculpted Spinning Fan */}
-      <mesh position={[0, h / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[len * 0.84, w * 0.84]} />
-        <meshStandardMaterial
-          map={meshPbr.map}
-          normalMap={meshPbr.normalMap}
-          normalScale={new THREE.Vector2(0.95, 0.95)}
-          roughnessMap={meshPbr.roughnessMap}
-          metalness={0.74}
-          roughness={0.52}
-        />
-      </mesh>
-      <group ref={fanRef} position={[0, h / 2 - 0.03, 0]}>
-        <mesh>
-          <cylinderGeometry args={[0.16, 0.16, 0.04, 22]} />
-          <meshStandardMaterial color="#1f2228" metalness={0.72} roughness={0.32} />
+      {/* Top Recessed Fan Bay + Visible Spinning 7-Blade Fan + Concentric Chrome Wire Finger Guard! */}
+      <group position={[0, h / 2 + 0.004, 0]}>
+        {/* Deep dark recessed intake chamber well */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[Math.min(len, w) * 0.42, 36]} />
+          <meshStandardMaterial color="#050608" roughness={0.92} />
         </mesh>
-        {Array.from({ length: 7 }, (_, i) => (
-          <group key={i} rotation={[0, (i / 7) * Math.PI * 2, 0]}>
-            <mesh geometry={bladeGeo} position={[0.14, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <meshStandardMaterial color="#252830" metalness={0.35} roughness={0.46} />
+        {/* Outer beveled fan intake trim ring */}
+        <mesh position={[0, 0.008, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[Math.min(len, w) * 0.42, 0.018, 12, 40]} />
+          <meshStandardMaterial color="#2a2f3a" metalness={0.82} roughness={0.32} />
+        </mesh>
+        {/* Visible Spinning 7-Blade PSU Fan mounted cleanly between intake well & chrome wire guard */}
+        <group ref={fanRef} position={[0, 0.026, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.15, 0.15, 0.036, 24]} />
+            <meshStandardMaterial color="#232833" metalness={0.78} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 0.02, 0]}>
+            <cylinderGeometry args={[0.105, 0.105, 0.008, 24]} />
+            <meshStandardMaterial color="#b4bcc8" metalness={0.95} roughness={0.18} />
+          </mesh>
+          {Array.from({ length: 7 }, (_, i) => (
+            <group key={i} rotation={[0, (i / 7) * Math.PI * 2, 0]}>
+              <mesh
+                geometry={bladeGeo}
+                position={[0.13, 0, 0]}
+                rotation={[Math.PI / 2, 0, 0]}
+                scale={[1, 0.65, 0.65]}
+              >
+                <meshPhysicalMaterial
+                  color="#2a2f3a"
+                  metalness={0.38}
+                  roughness={0.36}
+                  clearcoat={0.24}
+                />
+              </mesh>
+            </group>
+          ))}
+        </group>
+        {/* Concentric Chrome Wire Finger-Guard Rings + 4 Diagonal Struts */}
+        {[0.18, 0.29, 0.4, 0.51].map((r, idx) => (
+          <mesh key={`wg-${idx}`} position={[0, 0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[r * (Math.min(len, w) / 1.38), 0.0075, 8, 36]} />
+            <meshStandardMaterial color="#b2bac6" metalness={0.95} roughness={0.2} />
+          </mesh>
+        ))}
+        {[0, 1, 2, 3].map((d) => (
+          <group key={`wgs-${d}`} rotation={[0, (d / 4) * Math.PI * 2 + Math.PI / 4, 0]}>
+            <mesh position={[Math.min(len, w) * 0.24, 0.052, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.007, 0.007, Math.min(len, w) * 0.46, 8]} />
+              <meshStandardMaterial color="#b2bac6" metalness={0.95} roughness={0.2} />
             </mesh>
           </group>
+        ))}
+        {/* 4 Corner Fan Grille Screws */}
+        {[
+          [-len * 0.36, -w * 0.36],
+          [len * 0.36, -w * 0.36],
+          [-len * 0.36, w * 0.36],
+          [len * 0.36, w * 0.36],
+        ].map(([sx, sz], i) => (
+          <mesh key={`ps-${i}`} position={[sx, 0.012, sz]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.014, 12]} />
+            <meshStandardMaterial color="#cfd5e0" metalness={0.95} roughness={0.18} />
+          </mesh>
         ))}
       </group>
 
@@ -133,13 +176,31 @@ export const PsuModel: React.FC<PsuModelProps> = ({ psu, fansSpinning, inspectMo
             roughness={0.52}
           />
         </mesh>
-        <mesh position={[-0.4, -0.1, 0.015]}>
-          <boxGeometry args={[0.28, 0.22, 0.03]} />
-          <meshStandardMaterial color="#0b0c0e" roughness={0.7} />
-        </mesh>
+        {/* C14 3-Prong AC Power Inlet with Shiny Metallic Pins */}
+        <group position={[-0.4, -0.1, 0.015]}>
+          <mesh>
+            <boxGeometry args={[0.28, 0.22, 0.03]} />
+            <meshStandardMaterial color="#0b0c0e" roughness={0.7} />
+          </mesh>
+          {[-0.06, 0.06].map((px, i) => (
+            <mesh key={i} position={[px, -0.03, 0.016]}>
+              <boxGeometry args={[0.024, 0.046, 0.018]} />
+              <meshStandardMaterial color="#d4dae4" metalness={0.95} roughness={0.18} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.036, 0.016]}>
+            <boxGeometry args={[0.024, 0.046, 0.018]} />
+            <meshStandardMaterial color="#d4dae4" metalness={0.95} roughness={0.18} />
+          </mesh>
+        </group>
+        {/* Tactile I/O Rocker Switch */}
         <mesh position={[-0.08, -0.1, 0.018]}>
           <boxGeometry args={[0.14, 0.2, 0.035]} />
           <meshStandardMaterial color="#181a1e" roughness={0.55} />
+        </mesh>
+        <mesh position={[-0.08, -0.055, 0.037]}>
+          <boxGeometry args={[0.062, 0.016, 0.005]} />
+          <meshStandardMaterial color="#e5e7eb" roughness={0.4} />
         </mesh>
       </group>
 

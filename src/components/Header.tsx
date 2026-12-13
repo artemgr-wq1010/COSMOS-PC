@@ -85,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#262626] bg-[#000000]/95 px-4 lg:px-6">
       {/* Left: Brand Identity */}
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-3 lg:gap-4">
         <div className="flex shrink-0 items-center gap-2.5">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center border border-white/80 bg-black">
             <div className="h-2 w-2 rounded-full bg-white" />
@@ -94,7 +94,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="text-sm font-semibold tracking-[0.22em] text-white">
               COSMOS PC
             </span>
-            <span className="ml-2.5 hidden text-[11px] text-[#737373] lg:inline">
+            <span className="ml-2.5 hidden text-[11px] text-[#737373] 2xl:inline">
               {t.brandSubtitle}
             </span>
           </div>
@@ -103,11 +103,11 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden h-5 w-px bg-[#262626] md:block" />
 
         {/* Navigation Tabs */}
-        <nav className="flex items-center gap-1.5">
+        <nav className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => onTabChange('configurator')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium tracking-wide ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-medium tracking-wide ${
               activeTab === 'configurator' ? 'cosmos-btn-active' : 'cosmos-btn'
             }`}
           >
@@ -117,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => onTabChange('fps')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium tracking-wide ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-medium tracking-wide ${
               activeTab === 'fps' ? 'cosmos-btn-active' : 'cosmos-btn'
             }`}
           >
@@ -128,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Right: Public Actions + Community Links + Settings */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
         <div className="mr-1 hidden items-center gap-3 font-mono text-[11px] text-[#8a8a8a] 2xl:flex">
           <span>
             {t.header.parts} <strong className="text-white">{completionCount}/8</strong>
@@ -172,11 +172,11 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden h-5 w-px bg-[#262626] sm:block" />
 
         {/* Presets Dropdown */}
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative shrink-0" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setPresetsOpen((o) => !o)}
-            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium ${
               presetsOpen ? 'cosmos-btn-active' : 'cosmos-btn'
             }`}
           >
@@ -230,18 +230,18 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onCopyBuild}
-          className="cosmos-btn flex items-center gap-2 px-3 py-1.5 text-xs font-medium"
+          className="cosmos-btn flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium"
           title={t.header.copyBuild}
         >
           {copied ? (
             <>
               <Check className="h-3.5 w-3.5 text-white" strokeWidth={1.8} />
-              <span className="hidden sm:inline">{t.header.copied}</span>
+              <span className="hidden xl:inline">{t.header.copied}</span>
             </>
           ) : (
             <>
               <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
-              <span className="hidden sm:inline">{t.header.copyBuild}</span>
+              <span className="hidden xl:inline">{t.header.copyBuild}</span>
             </>
           )}
         </button>
@@ -250,18 +250,18 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onReset}
-          className="cosmos-btn flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+          className="cosmos-btn flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium"
           title={t.header.reset}
         >
           <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-          <span className="hidden lg:inline">{t.header.reset}</span>
+          <span className="hidden xl:inline">{t.header.reset}</span>
         </button>
 
         {/* Settings Menu Button */}
         <button
           type="button"
           onClick={onOpenSettings}
-          className="cosmos-btn flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+          className="cosmos-btn flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium"
           title={t.header.settings}
           aria-label={t.header.settings}
         >

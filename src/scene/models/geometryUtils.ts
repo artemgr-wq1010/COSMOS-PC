@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 const roundedBoxCache = new Map<string, THREE.BufferGeometry>();
 const fanBladeCache = new Map<string, THREE.BufferGeometry>();
+const hollowFanFrameCache = new Map<string, THREE.BufferGeometry>();
+const gpuShroudCutoutCache = new Map<string, THREE.BufferGeometry>();
 
 /**
  * Cached chamfered/beveled box geometry so hardware shrouds, heatsinks,
@@ -26,61 +28,171 @@ export function getRoundedBoxGeometry(
 }
 
 /**
+ * True hollow extruded PC fan frame (rounded square exterior with circular bore hole
+ * punched all the way through Z) so spinning rotor blades & stator struts are 100% visible!
+ */
+export function getHollowFanFrameGeometry(
+  size: number,
+  depth = 0.2,
+  holeRadiusRatio = 0.445
+): THREE.BufferGeometry {
+  const key = `hframe-${size.toFixed(3)}-${depth.toFixed(3)}-${holeRadiusRatio.toFixed(3)}`;
+  const hit = hollowFanFrameCache.get(key);
+  if (hit) return hit;
+
+  const half = size / 2;
+  const cornerR = Math.min(size * 0.095, 0.1);
+  const holeR = size * holeRadiusRatio;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-half + cornerR, -half);
+  shape.lineTo(half - cornerR, -half);
+  shape.quadraticCurveTo(half, -half, half, -half + cornerR);
+  shape.lineTo(half, half - cornerR);
+  shape.quadraticCurveTo(half, half, half - cornerR, half);
+  shape.lineTo(-half + cornerR, half);
+  shape.quadraticCurveTo(-half, half, -half, half - cornerR);
+  shape.lineTo(-half, -half + cornerR);
+  shape.quadraticCurveTo(-half, -half, -half + cornerR, -half);
+
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, holeR, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+
+  const bevel = Math.min(0.012, depth * 0.08);
+  const extrudeDepth = Math.max(0.04, depth - bevel * 2);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 32,
+  });
+  geo.translate(0, 0, -extrudeDepth / 2);
+  geo.computeVertexNormals();
+
+  hollowFanFrameCache.set(key, geo);
+  return geo;
+}
+
+/**
+ * Hollow GPU bottom fan shroud with real circular apertures punched for each axial fan
+ * so spinning blades and internal aluminum fins are visible right through the shroud!
+ */
+export function getGpuShroudCutoutGeometry(
+  length: number,
+  depth: number,
+  fanCentersX: number[],
+  fanRadius: number,
+  thickness = 0.068
+): THREE.BufferGeometry {
+  const key = `gpushroud-${length.toFixed(3)}-${depth.toFixed(3)}-${fanCentersX
+    .map((c) => c.toFixed(2))
+    .join('_')}-${fanRadius.toFixed(3)}-${thickness.toFixed(3)}`;
+  const hit = gpuShroudCutoutCache.get(key);
+  if (hit) return hit;
+
+  const hw = length / 2;
+  const hd = depth / 2;
+  const r = 0.05;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hd);
+  shape.lineTo(hw - r, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+  shape.lineTo(hw, hd - r);
+  shape.quadraticCurveTo(hw, hd, hw - r, hd);
+  shape.lineTo(-hw + r, hd);
+  shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+  shape.lineTo(-hw, -hd + r);
+  shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+
+  const safeHoleR = Math.min(fanRadius * 0.99, hd - 0.03);
+  for (const cx of fanCentersX) {
+    const localX = cx - length / 2;
+    if (Math.abs(localX) + safeHoleR < hw - 0.015) {
+      const hole = new THREE.Path();
+      hole.absarc(localX, 0, safeHoleR, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    }
+  }
+
+  const bevel = 0.01;
+  const extrudeDepth = Math.max(0.02, thickness - bevel * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 28,
+  });
+  geo.translate(0, 0, -extrudeDepth / 2);
+  // Rotate from XY plane to XZ plane so extrusion lies along Y
+  geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+
+  gpuShroudCutoutCache.set(key, geo);
+  return geo;
+}
+
+/**
  * Sculpted swept sickle-profile axial fan blade geometry (much more realistic
  * than flat rectangular strips, with smooth curved leading & trailing edges).
  */
 export function getSweptFanBladeGeometry(radius: number): THREE.BufferGeometry {
-  const key = `blade-${radius.toFixed(3)}`;
+  const key = `blade-v2-${radius.toFixed(3)}`;
   const hit = fanBladeCache.get(key);
   if (hit) return hit;
 
-  const len = radius * 0.68;
-  const chord = radius * 0.25;
+  const len = radius * 0.72;
+  const chord = radius * 0.31;
 
   const shape = new THREE.Shape();
   shape.moveTo(0, -chord * 0.28);
   shape.bezierCurveTo(
-    len * 0.32,
-    -chord * 0.52,
+    len * 0.3,
+    -chord * 0.56,
     len * 0.72,
-    -chord * 0.48,
+    -chord * 0.52,
     len,
     -chord * 0.08
   );
-  shape.quadraticCurveTo(len * 1.03, chord * 0.16, len * 0.94, chord * 0.34);
+  shape.quadraticCurveTo(len * 1.04, chord * 0.18, len * 0.94, chord * 0.38);
   shape.bezierCurveTo(
     len * 0.62,
-    chord * 0.48,
+    chord * 0.52,
     len * 0.28,
-    chord * 0.38,
+    chord * 0.42,
     0,
-    chord * 0.24
+    chord * 0.26
   );
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: Math.max(0.008, radius * 0.028),
+    depth: Math.max(0.011, radius * 0.036),
     bevelEnabled: true,
-    bevelThickness: 0.003,
-    bevelSize: 0.003,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
     bevelSegments: 2,
-    curveSegments: 10,
+    curveSegments: 12,
   });
 
-  // Subtle aerodynamic twist along blade span (X axis)
+  // Aerodynamic twist along blade span (X axis) so blades catch light clearly while spinning!
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
     const frac = Math.max(0, Math.min(1, x / len));
-    const twist = 0.56 - frac * 0.24; // steeper pitch near hub, flatter near tip
+    const twist = 0.62 - frac * 0.26;
     const cosT = Math.cos(twist);
     const sinT = Math.sin(twist);
     const ny = y * cosT - z * sinT;
     const nz = y * sinT + z * cosT;
-    // Slight forward cup curvature
-    const cup = Math.sin(frac * Math.PI) * radius * 0.03;
+    const cup = Math.sin(frac * Math.PI) * radius * 0.036;
     pos.setXYZ(i, x, ny, nz + cup);
   }
   geo.computeVertexNormals();

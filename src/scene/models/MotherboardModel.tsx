@@ -143,15 +143,15 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
 
       {/* === 2. Sculpted Beveled Rear I/O Armor Shroud & Detailed Port Stack === */}
       <group position={[-w / 2 + 0.16, isItx ? 0.16 : h * 0.24, 0.16]}>
-        <mesh geometry={ioShroudGeo} castShadow receiveShadow>
+        <mesh geometry={ioShroudGeo} castShadow>
           <meshPhysicalMaterial
             map={metalPbr.map}
             normalMap={metalPbr.normalMap}
-            normalScale={new THREE.Vector2(0.6, 0.6)}
+            normalScale={new THREE.Vector2(0.42, 0.42)}
             roughnessMap={metalPbr.roughnessMap}
-            metalness={0.86}
-            roughness={0.4}
-            clearcoat={0.22}
+            metalness={0.76}
+            roughness={0.44}
+            clearcoat={0.12}
           />
         </mesh>
         {[
@@ -219,7 +219,7 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
         )}
       </group>
 
-      {/* Ferrite VRM Chokes & Solid Metallic Capacitors */}
+      {/* Ferrite VRM Chokes & Solid Metallic Capacitors (Top + Left L-Shaped Power Phase Array!) */}
       {Array.from({ length: isItx ? 6 : 8 }, (_, i) => (
         <group
           key={`vrm-${i}`}
@@ -234,6 +234,25 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
             <meshStandardMaterial color="#2a2d34" metalness={0.72} roughness={0.36} />
           </mesh>
           <mesh position={[0, -0.068, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.062, 18]} />
+            <meshStandardMaterial color="#d8dee8" metalness={0.96} roughness={0.16} />
+          </mesh>
+        </group>
+      ))}
+      {Array.from({ length: isItx ? 4 : 6 }, (_, i) => (
+        <group
+          key={`vrm-l-${i}`}
+          position={[
+            cpuSocketX - (isItx ? 0.34 : 0.42),
+            cpuSocketY - (isItx ? 0.18 : 0.26) + i * 0.104,
+            0.045,
+          ]}
+        >
+          <mesh>
+            <boxGeometry args={[0.068, 0.068, 0.056]} />
+            <meshStandardMaterial color="#2a2d34" metalness={0.72} roughness={0.36} />
+          </mesh>
+          <mesh position={[-0.068, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.022, 0.022, 0.062, 18]} />
             <meshStandardMaterial color="#d8dee8" metalness={0.96} roughness={0.16} />
           </mesh>
@@ -382,7 +401,7 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
           </mesh>
         ))}
 
-      {/* === 10. 24-Pin ATX, 8-Pin EPS, & Right-Angle SATA Headers === */}
+      {/* === 10. 24-Pin ATX, 8-Pin EPS, USB 3.0, USB-C Type-E, SATA, Pin Headers, POST Debug LED & Screws === */}
       <mesh position={[w / 2 - 0.09, cpuSocketY - 0.14, 0.07]}>
         <boxGeometry args={[0.1, 0.56, 0.11]} />
         <meshStandardMaterial color="#121418" metalness={0.25} roughness={0.65} />
@@ -391,12 +410,103 @@ export const MotherboardModel: React.FC<MotherboardModelProps> = ({
         <boxGeometry args={[0.24, 0.1, 0.11]} />
         <meshStandardMaterial color="#121418" metalness={0.25} roughness={0.65} />
       </mesh>
+      {/* Blue-Shrouded 19-Pin USB 3.0 Header + Metallic USB-C Type-E Key-A Socket */}
+      <mesh position={[w / 2 - 0.09, -h * 0.14, 0.064]}>
+        <boxGeometry args={[0.085, 0.22, 0.095]} />
+        <meshStandardMaterial color="#1d4ed8" metalness={0.35} roughness={0.45} />
+      </mesh>
+      <mesh position={[w / 2 - 0.09, -h * 0.05, 0.058]}>
+        <boxGeometry args={[0.065, 0.11, 0.08]} />
+        <meshStandardMaterial color="#c4ccd8" metalness={0.94} roughness={0.2} />
+      </mesh>
       {!isItx && (
         <mesh position={[w / 2 - 0.09, -h * 0.26, 0.055]}>
           <boxGeometry args={[0.1, 0.36, 0.085]} />
           <meshStandardMaterial color="#14161c" metalness={0.3} roughness={0.6} />
         </mesh>
       )}
+
+      {/* 2-Digit POST Code Debug LED + Onboard START/RESET Buttons on High/Flagship Boards */}
+      {(motherboard.vrmTier === 'high' || motherboard.vrmTier === 'flagship') && !isItx && (
+        <group position={[w / 2 - 0.22, h / 2 - 0.22, 0.052]}>
+          <mesh>
+            <boxGeometry args={[0.17, 0.12, 0.055]} />
+            <meshStandardMaterial color="#0b0c0f" metalness={0.3} roughness={0.5} />
+          </mesh>
+          {/* Crisp illuminated amber-red "A0" 7-segment POST indicator strips */}
+          <mesh position={[-0.036, 0, 0.03]}>
+            <boxGeometry args={[0.048, 0.072, 0.005]} />
+            <meshStandardMaterial
+              color="#ff3b1f"
+              emissive="#ff3b1f"
+              emissiveIntensity={rgbMode === 'off' ? 0.35 : 1.5}
+              toneMapped={false}
+            />
+          </mesh>
+          <mesh position={[0.036, 0, 0.03]}>
+            <boxGeometry args={[0.048, 0.072, 0.005]} />
+            <meshStandardMaterial
+              color="#ff3b1f"
+              emissive="#ff3b1f"
+              emissiveIntensity={rgbMode === 'off' ? 0.35 : 1.5}
+              toneMapped={false}
+            />
+          </mesh>
+          {/* Micro metallic START button */}
+          <mesh position={[-0.14, 0, 0.01]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.034, 0.034, 0.032, 16]} />
+            <meshStandardMaterial color="#cfd5e0" metalness={0.94} roughness={0.2} />
+          </mesh>
+        </group>
+      )}
+
+      {/* Exposed Gold Pin-Header Banks along Top & Bottom PCB Edges (PWM / ARGB / USB / F_PANEL) */}
+      {[
+        [0.18, h / 2 - 0.1],
+        [0.32, h / 2 - 0.1],
+        [w * 0.34, h / 2 - 0.11],
+        [-w * 0.4, -h / 2 + 0.06],
+        [-w * 0.31, -h / 2 + 0.06],
+        [-w * 0.08, -h / 2 + 0.06],
+        [w * 0.02, -h / 2 + 0.06],
+        [w * 0.3, -h / 2 + 0.06],
+      ].map(([hx, hy], idx) => (
+        <group key={`hdr-${idx}`} position={[hx, hy, 0.035]}>
+          <mesh>
+            <boxGeometry args={[0.095, 0.042, 0.036]} />
+            <meshStandardMaterial color="#101216" metalness={0.3} roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0, 0.022]}>
+            <boxGeometry args={[0.072, 0.014, 0.026]} />
+            <meshStandardMaterial color="#e0b548" metalness={0.96} roughness={0.18} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Real Metallic Phillips ATX Mounting Screws on Perimeter Standoff Pads */}
+      {(isItx
+        ? [
+            [-w / 2 + 0.1, h / 2 - 0.1],
+            [w / 2 - 0.1, h / 2 - 0.1],
+            [-w / 2 + 0.1, -h / 2 + 0.1],
+            [w / 2 - 0.1, -h / 2 + 0.1],
+          ]
+        : [
+            [-w / 2 + 0.09, h / 2 - 0.09],
+            [0, h / 2 - 0.09],
+            [w / 2 - 0.09, h / 2 - 0.09],
+            [-w / 2 + 0.09, 0],
+            [w / 2 - 0.09, 0],
+            [-w / 2 + 0.09, -h / 2 + 0.09],
+            [0, -h / 2 + 0.09],
+            [w / 2 - 0.09, -h / 2 + 0.09],
+          ]
+      ).map(([sx, sy], idx) => (
+        <mesh key={`mbscr-${idx}`} position={[sx, sy, 0.024]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.028, 0.028, 0.018, 14]} />
+          <meshStandardMaterial color="#d2d8e4" metalness={0.96} roughness={0.18} />
+        </mesh>
+      ))}
     </group>
   );
 };

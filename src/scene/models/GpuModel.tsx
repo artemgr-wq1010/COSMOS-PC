@@ -8,7 +8,11 @@ import {
   getGpuSideLabelTexture,
   getPowderCoatPBR,
 } from '../textures';
-import { getRoundedBoxGeometry, getSweptFanBladeGeometry } from './geometryUtils';
+import {
+  getGpuShroudCutoutGeometry,
+  getRoundedBoxGeometry,
+  getSweptFanBladeGeometry,
+} from './geometryUtils';
 import { updateRgbMaterial } from './rgbUtils';
 
 interface GpuModelProps {
@@ -85,7 +89,12 @@ const AxialFan: React.FC<{
               position={[radius * 0.23, 0, 0]}
               rotation={[Math.PI / 2, 0, 0]}
             >
-              <meshStandardMaterial color="#191c22" metalness={0.36} roughness={0.38} />
+              <meshPhysicalMaterial
+                color="#262b34"
+                metalness={0.42}
+                roughness={0.34}
+                clearcoat={0.28}
+              />
             </mesh>
           </group>
         ))}
@@ -121,10 +130,27 @@ export const GpuModel: React.FC<GpuModelProps> = ({
     [gpu.name, gpu.brand, gpu.accentColor]
   );
 
-  // Sculpted chamfered geometries
+  const fanLayout = useMemo(() => {
+    const usableLen = length - 0.24;
+    const maxRadius = Math.min(depth * 0.4, (usableLen / gpu.fans) * 0.44);
+    const centers: number[] = [];
+    for (let i = 0; i < gpu.fans; i++) {
+      centers.push(0.14 + ((i + 0.5) / gpu.fans) * usableLen);
+    }
+    return { radius: maxRadius, centers };
+  }, [length, depth, gpu.fans]);
+
+  // Sculpted chamfered geometries (Bottom shroud has TRUE circular fan cutouts!)
   const shroudBottomGeo = useMemo(
-    () => getRoundedBoxGeometry(length - 0.02, 0.08, depth, 0.022, 3),
-    [length, depth]
+    () =>
+      getGpuShroudCutoutGeometry(
+        length - 0.02,
+        depth,
+        fanLayout.centers,
+        fanLayout.radius,
+        0.072
+      ),
+    [length, depth, fanLayout.centers, fanLayout.radius]
   );
   const shroudFrontGeo = useMemo(
     () => getRoundedBoxGeometry(length - 0.02, thickness * 0.74, 0.052, 0.016, 3),
@@ -169,16 +195,6 @@ export const GpuModel: React.FC<GpuModelProps> = ({
     }
     inst.instanceMatrix.needsUpdate = true;
   }, [finCount, length, thickness]);
-
-  const fanLayout = useMemo(() => {
-    const usableLen = length - 0.24;
-    const maxRadius = Math.min(depth * 0.4, (usableLen / gpu.fans) * 0.44);
-    const centers: number[] = [];
-    for (let i = 0; i < gpu.fans; i++) {
-      centers.push(0.14 + ((i + 0.5) / gpu.fans) * usableLen);
-    }
-    return { radius: maxRadius, centers };
-  }, [length, depth, gpu.fans]);
 
   const pinBlocks = useMemo(() => {
     switch (gpu.powerConnector) {
@@ -280,6 +296,31 @@ export const GpuModel: React.FC<GpuModelProps> = ({
             ))
           )}
         </group>
+        {/* 6 Machined Backplate Perimeter Fastener Screws */}
+        {[
+          [-length * 0.42, -depth * 0.4],
+          [-length * 0.42, depth * 0.4],
+          [0, -depth * 0.41],
+          [0, depth * 0.41],
+          [length * 0.42, -depth * 0.4],
+          [length * 0.42, depth * 0.4],
+        ].map(([sx, sz], i) => (
+          <mesh key={`bps-${i}`} position={[sx, 0.022, sz]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.01, 12]} />
+            <meshStandardMaterial color="#cfd5e0" metalness={0.95} roughness={0.18} />
+          </mesh>
+        ))}
+        {/* Physical Dual-BIOS Micro Toggle Switch (OC / SILENT) on front top edge */}
+        <group position={[length * 0.14, 0.01, depth * 0.46]}>
+          <mesh>
+            <boxGeometry args={[0.09, 0.024, 0.036]} />
+            <meshStandardMaterial color="#181b22" metalness={0.5} roughness={0.45} />
+          </mesh>
+          <mesh position={[-0.018, 0.016, 0]}>
+            <boxGeometry args={[0.024, 0.02, 0.022]} />
+            <meshStandardMaterial color="#d8dee8" metalness={0.94} roughness={0.2} />
+          </mesh>
+        </group>
       </group>
 
       {/* === 4. Dense Instanced Brushed Aluminum Heatsink Fin Stack === */}
@@ -294,16 +335,25 @@ export const GpuModel: React.FC<GpuModelProps> = ({
         <meshStandardMaterial color="#b2b9c4" metalness={0.92} roughness={0.24} />
       </instancedMesh>
 
-      {/* === 5. Sintered Copper Heatpipes running lengthwise === */}
+      {/* === 5. Sintered Copper Heatpipes + Protruding End Caps === */}
       {[-0.29, -0.1, 0.1, 0.29].map((hz, i) => (
-        <mesh
-          key={`hp-${i}`}
-          position={[length * 0.5, 0.02, hz * depth * 0.85]}
-          rotation={[0, 0, Math.PI / 2]}
-        >
-          <cylinderGeometry args={[0.024, 0.024, length - 0.16, 18]} />
-          <meshStandardMaterial color="#d47a49" metalness={0.96} roughness={0.18} />
-        </mesh>
+        <group key={`hp-${i}`}>
+          <mesh
+            position={[length * 0.5, 0.02, hz * depth * 0.85]}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry args={[0.024, 0.024, length - 0.16, 18]} />
+            <meshStandardMaterial color="#d47a49" metalness={0.96} roughness={0.18} />
+          </mesh>
+          {/* Machined sintered heatpipe tip peeking cleanly at the +X radiator end */}
+          <mesh
+            position={[length + 0.014, 0.02, hz * depth * 0.72]}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry args={[0.024, 0.024, 0.034, 14]} />
+            <meshStandardMaterial color="#c87243" metalness={0.96} roughness={0.18} />
+          </mesh>
+        </group>
       ))}
 
       {/* === 6. Sculpted Chamfered Powder-Coated Shroud (NormalMap + Clearcoat Trim) === */}
