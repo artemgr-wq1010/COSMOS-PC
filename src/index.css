@@ -69,3 +69,33 @@
   background-color: #e5e5e5;
   border-color: #e5e5e5;
 }
+
+.cosmos-btn-telegram {
+  background-color: rgba(56, 189, 248, 0.1);
+  color: #e0f2fe;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.12);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.cosmos-btn-telegram:hover {
+  background-color: rgba(56, 189, 248, 0.2);
+  border-color: rgba(125, 211, 252, 0.85);
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.22);
+}
+
+.cosmos-btn-donate {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #fef3c7;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.14);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.cosmos-btn-donate:hover {
+  background-color: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.9);
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.25);
+}

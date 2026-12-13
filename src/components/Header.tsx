@@ -1,11 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Activity,
+  ArrowUpRight,
   Check,
   ChevronDown,
   Copy,
+  Heart,
   Layers,
   RotateCcw,
+  Send,
   Settings,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -26,6 +29,9 @@ interface HeaderProps {
   completionCount: number;
   estimatedWattageW: number;
 }
+
+const TELEGRAM_URL = 'https://web.telegram.org/a/#-1005805459003';
+const DONATE_URL = 'https://www.donationalerts.com/r/artem_meit';
 
 const PRESET_EN: Record<string, { name: string; subtitle: string }> = {
   'preset-budget-1080p': {
@@ -88,7 +94,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="text-sm font-semibold tracking-[0.22em] text-white">
               COSMOS PC
             </span>
-            <span className="ml-2.5 hidden text-[11px] text-[#737373] md:inline">
+            <span className="ml-2.5 hidden text-[11px] text-[#737373] lg:inline">
               {t.brandSubtitle}
             </span>
           </div>
@@ -121,9 +127,9 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
       </div>
 
-      {/* Right: Public Actions + Settings */}
+      {/* Right: Public Actions + Community Links + Settings */}
       <div className="flex items-center gap-2">
-        <div className="mr-2 hidden items-center gap-3 font-mono text-[11px] text-[#8a8a8a] xl:flex">
+        <div className="mr-1 hidden items-center gap-3 font-mono text-[11px] text-[#8a8a8a] 2xl:flex">
           <span>
             {t.header.parts} <strong className="text-white">{completionCount}/8</strong>
           </span>
@@ -135,6 +141,35 @@ export const Header: React.FC<HeaderProps> = ({
             </strong>
           </span>
         </div>
+
+        {/* Highlighted External Links: Telegram Channel & DonationAlerts */}
+        <div className="flex items-center gap-1.5">
+          <a
+            href={TELEGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t.header.telegramTooltip}
+            className="cosmos-btn-telegram group flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-medium tracking-wide"
+          >
+            <Send className="h-3.5 w-3.5 text-[#7dd3fc] transition-transform duration-150 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" strokeWidth={1.7} />
+            <span className="hidden sm:inline">{t.header.telegram}</span>
+            <ArrowUpRight className="hidden h-3 w-3 opacity-65 transition-opacity group-hover:opacity-100 md:inline" strokeWidth={1.8} />
+          </a>
+
+          <a
+            href={DONATE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t.header.donateTooltip}
+            className="cosmos-btn-donate group flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-medium tracking-wide"
+          >
+            <Heart className="h-3.5 w-3.5 text-[#fbbf24] transition-transform duration-150 group-hover:scale-110" strokeWidth={1.8} />
+            <span className="hidden sm:inline">{t.header.donate}</span>
+            <ArrowUpRight className="hidden h-3 w-3 opacity-65 transition-opacity group-hover:opacity-100 md:inline" strokeWidth={1.8} />
+          </a>
+        </div>
+
+        <div className="hidden h-5 w-px bg-[#262626] sm:block" />
 
         {/* Presets Dropdown */}
         <div className="relative" ref={dropdownRef}>

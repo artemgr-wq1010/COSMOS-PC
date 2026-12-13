@@ -17,6 +17,10 @@ export interface Translations {
     copied: string;
     reset: string;
     settings: string;
+    telegram: string;
+    telegramTooltip: string;
+    donate: string;
+    donateTooltip: string;
   };
   categories: Record<ComponentCategory, { label: string; shortLabel: string }>;
   viewport: {
@@ -195,6 +199,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       copied: 'Скопировано',
       reset: 'Сбросить',
       settings: 'Настройки',
+      telegram: 'Telegram',
+      telegramTooltip: 'Telegram-канал COSMOS PC',
+      donate: 'Поддержать',
+      donateTooltip: 'Поддержать проект на DonationAlerts',
     },
     categories: {
       cpu: { label: 'Процессор', shortLabel: 'CPU' },
@@ -409,6 +417,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       copied: 'Copied',
       reset: 'Reset',
       settings: 'Settings',
+      telegram: 'Telegram',
+      telegramTooltip: 'COSMOS PC Telegram Channel',
+      donate: 'Support',
+      donateTooltip: 'Support COSMOS PC on DonationAlerts',
     },
     categories: {
       cpu: { label: 'Processor', shortLabel: 'CPU' },
