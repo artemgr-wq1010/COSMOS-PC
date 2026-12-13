@@ -51,7 +51,7 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '-1005805459003' }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '@COSMOCPC' }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           SITE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |

@@ -30,7 +30,7 @@ interface HeaderProps {
   estimatedWattageW: number;
 }
 
-const TELEGRAM_URL = 'https://web.telegram.org/a/#-1005805459003';
+const TELEGRAM_URL = 'https://t.me/COSMOCPC';
 const DONATE_URL = 'https://www.donationalerts.com/r/artem_meit';
 
 const PRESET_EN: Record<string, { name: string; subtitle: string }> = {
