@@ -46,3 +46,50 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Notify Telegram Channel
+        if: success()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '-1005805459003' }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python3 - <<'PY'
+          import html
+          import json
+          import os
+          import urllib.request
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat_id:
+              print("TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set; skipping notification.")
+              raise SystemExit(0)
+
+          raw_msg = os.environ.get("COMMIT_MESSAGE", "").strip() or "Обновление сайта COSMOS PC"
+          site_url = os.environ.get("SITE_URL", "").strip() or "https://artemgr-wq1010.github.io/COSMOS-PC/"
+
+          text = (
+              "<b>COSMOS PC — Обновление сайта</b>\n\n"
+              f"<b>Что изменилось:</b>\n{html.escape(raw_msg)}\n\n"
+              f"Открыть сайт: {html.escape(site_url)}"
+          )
+
+          payload = json.dumps({
+              "chat_id": chat_id,
+              "text": text,
+              "parse_mode": "HTML",
+              "disable_web_page_preview": False,
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=payload,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              body = resp.read().decode("utf-8", errors="replace")
+              print("Telegram API status:", resp.status, body)
+          PY
